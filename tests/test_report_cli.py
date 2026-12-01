@@ -1,0 +1,115 @@
+import json
+from pathlib import Path
+
+import pytest
+from conftest import FakeWorld
+
+from setupcheck import cli, envcheck, report, runner
+from setupcheck.runner import run_plan
+from setupcheck.sandbox import CommandResult
+
+CASES = Path(__file__).parent.parent / "cases"
+
+
+def _run_with_one_fix(plan_of, tmp_path):
+    plan = plan_of(
+        [{"run": "git clone x && cd x"}, {"id": "pip", "run": "pip install -e .", "source": "README.md > From Source"}],
+        fixes=[{"for": "pip", "insert_before": "python3 -m venv .venv", "readme_change": "Create a virtual | environment first."}],
+        commit="abc1234def",
+    )
+
+    def behaviour(command, number):
+        if command == "pip install -e ." and "python3 -m venv .venv" not in world.passes[number - 1]:
+            return 1, "error: externally-managed-environment\n"
+        return 0
+
+    world = FakeWorld(behaviour)
+    return run_plan(plan, world.make, tmp_path)
+
+
+def test_markdown_report_contains_the_facts(plan_of, tmp_path):
+    text = report.to_markdown(_run_with_one_fix(plan_of, tmp_path))
+
+    assert "**Outcome: `pass_with_fixes`.**" in text
+    assert "## First step that fails as written" in text
+    assert "README.md > From Source" in text
+    assert "externally-managed-environment" in text
+    assert "| `pip` | Create a virtual \\| environment first. | yes | yes |" in text
+    assert "## Pass 1: the steps as written" in text
+    assert "## Pass 2: with 1 correction(s)" in text
+
+
+def test_json_report_can_be_read_back(plan_of, tmp_path):
+    data = json.loads(json.dumps(report.to_dict(_run_with_one_fix(plan_of, tmp_path))))
+
+    assert data["outcome"] == runner.PASS_WITH_FIXES
+    assert data["first_failure"]["id"] == "pip"
+    assert data["first_failure"]["cause"] == envcheck.DOCUMENTATION
+    assert data["fixes"][0]["replay_passed"] is True
+    assert [p["fixes_applied"] for p in data["passes"]] == [0, 1]
+
+
+@pytest.mark.parametrize(
+    "code, output, timed_out, kind, network_ok, expected",
+    [
+        (1, "anything", True, "readme", True, envcheck.TIME_LIMIT),
+        (137, "Killed", False, "readme", True, envcheck.ENV_MEMORY),
+        (101, "failed to write: No space left on device (os error 28)", False, "readme", True, envcheck.ENV_DISK),
+        (101, "Failed to initialize GTK backend!", False, "readme", True, envcheck.ENV_DISPLAY),
+        (1, "Error: cannot open display: :0", False, "readme", True, envcheck.ENV_DISPLAY),
+        (100, "Could not connect to archive.ubuntu.com:80, connection timed out", False, "prereq", False, envcheck.ENV_NETWORK),
+        (100, "Could not connect to archive.ubuntu.com:80", False, "prereq", True, envcheck.HARNESS),
+        (6, "curl: (6) Could not resolve host: x.invalid", False, "readme", True, envcheck.UNCLEAR),
+        (1, "error: externally-managed-environment", False, "readme", True, envcheck.DOCUMENTATION),
+        (127, "bash: build.sh: No such file or directory", False, "readme", True, envcheck.DOCUMENTATION),
+        (1, "E: Unable to locate package", False, "fix", True, envcheck.FIX_FAILED),
+        (1, "git: not found", False, "implied", True, envcheck.HARNESS),
+    ],
+)
+def test_classification_of_failures(code, output, timed_out, kind, network_ok, expected):
+    sandbox = FakeWorld(lambda command, number: 0, network_ok=network_ok).make("image")
+    cause = envcheck.classify(kind, CommandResult(code, timed_out, 1.0), output, sandbox)
+    assert cause.code == expected
+    assert cause.could_not_test == (expected in envcheck.COULD_NOT_TEST)
+
+
+def test_cli_check_shows_the_steps(capsys):
+    assert cli.main(["check", str(CASES / "copilotkit.yml")]) == 0
+    out = capsys.readouterr().out
+    assert "copilotkit: https://github.com/CopilotKit/CopilotKit at eb00d08da0ea" in out
+    assert "[readme ] install: pnpm install" in out
+    assert "correction for 'install' (replace node)" in out
+
+
+def test_cli_reports_an_invalid_plan(tmp_path, capsys):
+    path = tmp_path / "bad.yml"
+    path.write_text("repo: https://example.com/a/b\nsteps:\n  - use: cobol\n", encoding="utf-8")
+    assert cli.main(["check", str(path)]) == 3
+    assert "not a known tool" in capsys.readouterr().err
+
+
+def test_cli_run_without_docker_says_what_to_do(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(cli, "docker_available", lambda: False)
+    assert cli.main(["run", str(CASES / "llmfit.yml"), "--out", str(tmp_path)]) == 2
+    assert "Start Docker" in capsys.readouterr().err
+
+
+def test_cli_run_writes_the_report_files(monkeypatch, tmp_path, capsys):
+    def behaviour(command, number):
+        # build.sh exists only in the folder "dotnet"
+        if command == "bash build.sh" and "cd dotnet" not in world.passes[number - 1]:
+            return 127, "bash: build.sh: No such file or directory"
+        return 0
+
+    world = FakeWorld(behaviour)
+    monkeypatch.setattr(cli, "docker_available", lambda: True)
+    monkeypatch.setattr(cli, "DockerSandbox", world.make)
+
+    code = cli.main(["run", str(CASES / "semantic-kernel.yml"), "--out", str(tmp_path), "--quiet"])
+
+    assert code == 1, "the README needs a change"
+    result = json.loads((tmp_path / "semantic-kernel" / "result.json").read_text(encoding="utf-8"))
+    assert result["outcome"] == runner.PASS_WITH_FIXES
+    assert result["fixes"][0]["command"] == "cd dotnet"
+    assert "cd dotnet" in world.commands(2)
+    assert "Outcome: `pass_with_fixes`" in (tmp_path / "semantic-kernel" / "report.md").read_text(encoding="utf-8")

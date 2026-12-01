@@ -1,0 +1,25 @@
+# The-Vibe-Company/quivr (Go). Read on 2026-12-01.
+# Sources: README.md "Try it" and "Contributing".
+# The README asks for: Linux on x86_64, Docker with Compose v2, the Go version in go.mod,
+# Python 3.12 with venv, and jq.
+# No correction is written yet. The study showed that "make check" also needs Node.js and the
+# Python packages pglast and PyYAML.
+name: quivr
+repo: https://github.com/The-Vibe-Company/quivr
+commit: 75c8c6849b0ee8bc530f1bd1cee9cb423cc94cba
+steps:
+  - use: python
+  - use: "apt:jq"
+  - run: git clone https://github.com/The-Vibe-Company/quivr.git && cd quivr
+    source: "README.md > Try it"
+  - pin: true
+  - use: go@go.mod
+  - run: make dev
+    source: "README.md > Try it"
+    skip: needs Docker with Compose inside the test container
+  - run: eval "$(make -s env)"
+    source: "README.md > Try it"
+    skip: depends on the step "make dev"
+  - id: check
+    run: make check
+    source: "README.md > Contributing ('about two minutes, no Docker')"

@@ -1,0 +1,37 @@
+# google/langextract (Python). Read on 2026-12-01.
+# Sources: README.md "Installation > From Source"; CONTRIBUTING.md "4. Linting and Testing".
+# Note from reading: the README names no Python version for the "From Source" steps.
+name: langextract
+repo: https://github.com/google/langextract
+commit: e086340b154a7f377946f6ca1679b518a588b15a
+steps:
+  - use: python
+  - run: git clone https://github.com/google/langextract.git
+    source: "README.md > Installation > From Source"
+  - run: cd langextract
+    source: "README.md > Installation > From Source"
+  - pin: true
+  - id: pip-basic
+    run: pip install -e .
+    source: "README.md > Installation > From Source (basic installation)"
+  - id: pip-dev
+    run: pip install -e ".[dev]"
+    source: "README.md > Installation > From Source (development)"
+  - id: pip-test
+    run: pip install -e ".[test]"
+    source: "README.md > Installation > From Source (testing)"
+  - id: tests
+    run: pytest tests
+    source: "CONTRIBUTING.md > 4. Linting and Testing"
+fixes:
+  - for: pip-basic
+    insert_before: python3 -m venv .venv && . .venv/bin/activate
+    readme_change: >-
+      In "From Source", create and activate a virtual environment before the pip commands.
+      Ubuntu 24.04 and Debian 12 refuse pip outside a virtual environment.
+  # Not yet proven. The study only showed that three test files import the module "openai".
+  - for: tests
+    insert_before: pip install -e ".[openai]"
+    readme_change: >-
+      Say that the tests also need the OpenAI extra: pip install -e ".[openai]".
+      Three test files import the module "openai".

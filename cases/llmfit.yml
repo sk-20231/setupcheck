@@ -1,0 +1,23 @@
+# AlexsJones/llmfit (Rust). Read on 2026-12-01.
+# Source: CONTRIBUTING.md "Getting started". The text asks for: Rust (stable, 1.85 or newer), Python 3, Git.
+# Not in the plan: "make run" and the "cargo run" examples (they start an interactive program).
+name: llmfit
+repo: https://github.com/AlexsJones/llmfit
+commit: 09fcbb67e0faf942144bf917d8102ec79f43b8e7
+steps:
+  - use: rust
+  - use: "apt:python3"
+  - run: git clone https://github.com/AlexsJones/llmfit.git
+    source: "CONTRIBUTING.md > Building from source"
+  - run: cd llmfit
+    source: "CONTRIBUTING.md > Building from source"
+  - pin: true
+  - id: build
+    run: make build
+    source: "CONTRIBUTING.md > Building from source (debug build)"
+  - id: release
+    run: make release
+    source: "CONTRIBUTING.md > Building from source (release build)"
+  - id: tests
+    run: make test
+    source: "CONTRIBUTING.md > Useful commands"

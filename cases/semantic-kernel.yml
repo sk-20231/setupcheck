@@ -1,0 +1,21 @@
+# microsoft/semantic-kernel (C#). Read on 2026-12-01.
+# Source: CONTRIBUTING.md "Development scripts > .NET": "Build/Test: run build.cmd or bash build.sh".
+# The README asks for ".NET 10.0+".
+# Note from reading: the text does not say in which folder "build.sh" is.
+name: semantic-kernel
+repo: https://github.com/microsoft/semantic-kernel
+commit: 7375fb44e41989cfd0c15f09d3601ef347d5e429
+steps:
+  - use: dotnet@10.0
+  - run: git clone https://github.com/microsoft/semantic-kernel.git && cd semantic-kernel
+    kind: implied
+    source: "download the repository"
+  - pin: true
+  - id: build
+    run: bash build.sh
+    source: "CONTRIBUTING.md > Development scripts > .NET"
+fixes:
+  - for: build
+    insert_before: cd dotnet
+    readme_change: >-
+      Say that build.sh is in the folder "dotnet": write "cd dotnet" before "bash build.sh".

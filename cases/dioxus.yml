@@ -1,0 +1,29 @@
+# DioxusLabs/dioxus (Rust). Read on 2026-12-01.
+# Source: README.md "Contributing" links to https://dioxuslabs.com/learn/0.7/beyond/contributing
+# (text from DioxusLabs/docsite, docs-src/0.7/src/beyond/contributing.md).
+# Note from reading: the page does not say how to install Rust.
+# Not in the plan: "cargo fmt" and "cargo clippy" (code style, not setup) and the Playwright tests.
+name: dioxus
+repo: https://github.com/DioxusLabs/dioxus
+commit: d1d883956cb9d762e1f14d1429b03e3ccb4234ac
+steps:
+  - use: rust
+  - run: git clone https://github.com/DioxusLabs/dioxus.git && cd dioxus
+    kind: implied
+    source: "download the repository"
+  - pin: true
+  - id: packages
+    run: sudo apt install libgdk3.0-cil libatk1.0-dev libcairo2-dev libpango1.0-dev libgdk-pixbuf2.0-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev libwebkit2gtk-4.1-dev
+    source: "contributing page > Linux packages"
+  - id: check
+    run: cargo check --workspace --examples --tests
+    source: "contributing page > Check all code"
+  - id: tests
+    run: cargo test --all --tests
+    source: "contributing page > Run the tests"
+fixes:
+  - for: check
+    insert_before: sudo apt install libssl-dev
+    readme_change: >-
+      Add libssl-dev to the list of Linux packages. Without it the crate openssl-sys
+      does not find OpenSSL.

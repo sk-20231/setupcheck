@@ -1,0 +1,22 @@
+# xyflow/xyflow (TypeScript). Read on 2026-12-01.
+# Source: CONTRIBUTING.md "Pull Requests", steps 1 to 4.
+# Note from reading: the text names no Node.js version, and it does not say how to get pnpm.
+name: xyflow
+repo: https://github.com/xyflow/xyflow
+commit: 9635a064f9d44cc10c460e3a0c9ca20ad0852450
+steps:
+  - use: node-lts
+  - use: pnpm
+  - run: git clone https://github.com/xyflow/xyflow.git && cd xyflow
+    kind: implied
+    source: "download the repository"
+  - pin: true
+  - id: install
+    run: pnpm install
+    source: "CONTRIBUTING.md > Pull Requests > 1"
+  - run: pnpm dev
+    source: "CONTRIBUTING.md > Pull Requests > 2"
+    skip: starts a development server that never ends
+  - id: tests
+    run: pnpm test
+    source: "CONTRIBUTING.md > Pull Requests > 4"

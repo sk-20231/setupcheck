@@ -1,0 +1,40 @@
+# CopilotKit/CopilotKit (TypeScript). Read on 2026-12-01.
+# Source: CONTRIBUTING.md "Step 2: Clone the repository" and "Step 3: Prepare the development environment".
+# Changed on purpose: the text says "git clone https://github.com/<your-GitHub-username>/CopilotKit".
+# We use the original repository.
+name: copilotkit
+repo: https://github.com/CopilotKit/CopilotKit
+commit: eb00d08da0ea9dc4d0b8b1432b1cfeaaa22af821
+steps:
+  - id: node
+    use: node-lts
+    source: "CONTRIBUTING.md > Step 3 > 1) Install Prerequisites: 'Node.js 20.x or later' (the newest LTS version)"
+  - run: npm i -g pnpm@^10
+    source: "CONTRIBUTING.md > Step 3 > 1) Install Prerequisites"
+  - run: git clone https://github.com/CopilotKit/CopilotKit
+    source: "CONTRIBUTING.md > Step 2"
+  - run: cd CopilotKit
+    source: "CONTRIBUTING.md > Step 3 > 2) 'Go inside project folder'"
+  - pin: true
+  - id: install
+    run: pnpm install
+    source: "CONTRIBUTING.md > Step 3 > 2) Install Dependencies"
+  - id: cd-again
+    run: cd CopilotKit
+    source: "CONTRIBUTING.md > Step 3 > 3) Build Packages"
+  - id: build
+    run: pnpm build
+    source: "CONTRIBUTING.md > Step 3 > 3) Build Packages"
+fixes:
+  - for: install
+    replace: node
+    use: node@22
+    readme_change: >-
+      Replace "Node.js 20.x or later" by the tested version (the file .nvmrc says 22).
+      With Node 26 the dependency better-sqlite3 does not compile.
+  - for: cd-again
+    replace: cd-again
+    run: "true"
+    readme_change: >-
+      Remove "cd CopilotKit" from "3) Build Packages". The reader is already in the project
+      folder, and it contains no folder with that name.

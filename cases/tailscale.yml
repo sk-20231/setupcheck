@@ -1,0 +1,15 @@
+# tailscale/tailscale (Go). Read on 2026-12-01.
+# Source: README.md "Building". The README says: "We always require the latest Go release, currently Go 1.27."
+# Note from reading: the README does not write the "git clone" step, and it names no test command.
+name: tailscale
+repo: https://github.com/tailscale/tailscale
+commit: 737964a71da3bd3a5ba709558cd5186718ce023b
+steps:
+  - use: go@1.27
+  - run: git clone https://github.com/tailscale/tailscale.git && cd tailscale
+    kind: implied
+    source: "download the repository"
+  - pin: true
+  - id: build
+    run: go install tailscale.com/cmd/tailscale{,d}
+    source: "README.md > Building"

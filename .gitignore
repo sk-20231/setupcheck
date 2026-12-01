@@ -1,0 +1,14 @@
+# Secrets. Never commit these.
+.env
+.env.*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+dist/
+*.egg-info/
+.pytest_cache/
+
+# Run output
+out/

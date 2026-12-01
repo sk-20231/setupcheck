@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "setupcheck"
+version = "0.1.0.dev0"
+description = "Run the setup steps of a README in a clean container, and prove which steps are wrong."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["pyyaml>=6.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+setupcheck = "setupcheck.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/setupcheck"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["docker: needs a running Docker service"]

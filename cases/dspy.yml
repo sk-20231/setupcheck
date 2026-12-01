@@ -1,0 +1,25 @@
+# stanfordnlp/dspy (Python). Read on 2026-12-01.
+# Source: CONTRIBUTING.md "Environment Setup > [Recommended] Set Up Environment Using uv".
+# Changed on purpose: the text says "git clone {url-to-your-fork}". We use the original repository.
+name: dspy
+repo: https://github.com/stanfordnlp/dspy
+commit: 8faf1c2934138f37a8ffc041b78213e3e7b3655d
+steps:
+  - id: install-uv
+    run: curl -LsSf https://astral.sh/uv/install.sh | sh
+    source: "CONTRIBUTING.md > uv: 'install uv by following the installation guide' (command from the linked guide)"
+  - run: export PATH="$HOME/.local/bin:$PATH" && uv --version
+    kind: implied
+    source: "a new terminal would have uv on the PATH"
+  - run: git clone https://github.com/stanfordnlp/dspy.git
+    source: "CONTRIBUTING.md > Environment Setup"
+  - run: cd dspy
+    source: "CONTRIBUTING.md > Environment Setup"
+  - pin: true
+  - run: uv venv --python 3.10
+    source: "CONTRIBUTING.md > Set Up Environment Using uv"
+  - run: uv sync --extra dev
+    source: "CONTRIBUTING.md > Set Up Environment Using uv"
+  - id: tests
+    run: uv run pytest tests/predict
+    source: "CONTRIBUTING.md > Set Up Environment Using uv (verify)"

@@ -1,0 +1,15 @@
+# iOfficeAI/OfficeCLI (C#). Read on 2026-12-01.
+# Source: README.md "Build from Source". The README says: "Requires .NET 10 SDK for compilation only."
+# Note from reading: the README does not write the "git clone" step, and it names no test command.
+name: officecli
+repo: https://github.com/iOfficeAI/OfficeCLI
+commit: 257d8763d4ef5d464d998380c044dcf9866b094a
+steps:
+  - use: dotnet@10.0
+  - run: git clone https://github.com/iOfficeAI/OfficeCLI.git && cd OfficeCLI
+    kind: implied
+    source: "download the repository"
+  - pin: true
+  - id: build
+    run: ./build.sh
+    source: "README.md > Build from Source"
