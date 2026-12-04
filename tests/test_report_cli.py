@@ -73,6 +73,42 @@ def test_classification_of_failures(code, output, timed_out, kind, network_ok, e
     assert cause.could_not_test == (expected in envcheck.COULD_NOT_TEST)
 
 
+@pytest.mark.parametrize(
+    "line",
+    [
+        "=== RUN   TestProviderRetries/retries_transient_errors/ECONNRESET",
+        "--- PASS: TestProviderRetries/retries_transient_errors/ECONNRESET (0.00s)",
+        "    --- SKIP: TestDial/Connection_reset_by_peer (0.00s)",
+        "ok  \tgithub.com/owner/project/ETIMEDOUT\t1.349s",
+        "test_enospc_is_reported (test_disk.Disk.test_enospc_is_reported) ... ok",
+        "test_no_display (test_gui.Gui.test_cannot_open_display) ... skipped 'cannot open display'",
+        "tests/test_net.py::test_connection_timed_out PASSED                     [ 50%]",
+        "SKIPPED [1] tests/test_net.py:33: Could not resolve host in this sandbox",
+    ],
+)
+def test_error_word_in_a_passed_or_skipped_test_line_is_not_an_environment_failure(line):
+    # The real case: the quivr log had "ECONNRESET" only in the name of a Go test that passed,
+    # and the missing Python module was reported as "unclear".
+    output = f"ModuleNotFoundError: No module named 'yaml'\n{line}\r\nmake: *** [Makefile:28: check] Error 2\n"
+    sandbox = FakeWorld(lambda command, number: 0, network_ok=False).make("image")
+    cause = envcheck.classify("readme", CommandResult(2, False, 1.0), output, sandbox)
+    assert cause.code == envcheck.DOCUMENTATION
+
+
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        ("--- FAIL: TestFetch (0.00s)\n    fetch_test.go:12: read tcp: Connection reset by peer", envcheck.ENV_NETWORK),
+        ("test_fetch (test_net.Net.test_fetch) ... ERROR\nOSError: [Errno 28] No space left on device", envcheck.ENV_DISK),
+        ("tests/test_gui.py::test_window FAILED\nError: cannot open display: :0", envcheck.ENV_DISPLAY),
+    ],
+)
+def test_error_word_in_the_output_of_a_failed_test_still_counts(line, expected):
+    sandbox = FakeWorld(lambda command, number: 0, network_ok=False).make("image")
+    cause = envcheck.classify("readme", CommandResult(1, False, 1.0), line + "\n", sandbox)
+    assert cause.code == expected
+
+
 def test_cli_check_shows_the_steps(capsys):
     assert cli.main(["check", str(CASES / "copilotkit.yml")]) == 0
     out = capsys.readouterr().out

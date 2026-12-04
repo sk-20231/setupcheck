@@ -42,6 +42,22 @@ _NETWORK = re.compile(
     r"|Connection reset by peer|TLS handshake timeout|503 Service Unavailable|EAI_AGAIN|ETIMEDOUT|ECONNRESET",
 )
 
+# Lines that only say "this test started", "this test passed" or "this test was skipped".
+# The name of a test can contain an error word: the log of quivr has the passed Go test
+# "TestProviderRetries.../ECONNRESET". Such a line is no evidence of an environment problem,
+# so these lines are removed before the search for error words.
+_TEST_PROGRESS_LINE = re.compile(
+    r"^[ \t]*(?:"
+    r"=== (?:RUN|PAUSE|CONT|NAME)\b.*"  # Go: a test starts or continues
+    r"|--- (?:PASS|SKIP)\b.*"  # Go: a test passed or was skipped
+    r"|ok[ \t].*"  # Go: all tests of a package passed
+    r"|(?:PASSED|SKIPPED)\b.*"  # pytest: short summary
+    r"|.*\.\.\. (?:ok|skipped\b.*)"  # unittest: "test_x (module.Class.test_x) ... ok"
+    r"|.*[ \t](?:PASSED|SKIPPED)(?:[ \t]+\[[ \d]+%\])?"  # pytest -v: "tests/x.py::test_y PASSED [ 50%]"
+    r")[ \t]*\r?$",
+    re.MULTILINE,
+)
+
 # A site that every setup needs. When it is not reachable from the container, the network is the problem.
 _NETWORK_PROBE = "timeout 10 bash -c 'exec 3<>/dev/tcp/github.com/443'"
 _LOG_LIMIT = 2_000_000  # read at most the last 2 MB of a log
@@ -69,6 +85,11 @@ def tail(text: str, lines: int = 30, width: int = 300) -> str:
     return "\n".join(line[:width] for line in text.splitlines()[-lines:])
 
 
+def without_test_progress(log_text: str) -> str:
+    """The log without the lines that only report a started, passed or skipped test."""
+    return _TEST_PROGRESS_LINE.sub("", log_text)
+
+
 def classify(kind: str, result: CommandResult, log_text: str, sandbox: Sandbox) -> Cause:
     """Decide the cause of a failed step of the given kind."""
     if result.timed_out:
@@ -76,6 +97,8 @@ def classify(kind: str, result: CommandResult, log_text: str, sandbox: Sandbox) 
 
     if result.exit_code == 137:
         return Cause(ENV_MEMORY, "the step was killed before its time limit, probably because the test machine had too little memory")
+
+    log_text = without_test_progress(log_text)
 
     match = _DISK.search(log_text)
     if match:

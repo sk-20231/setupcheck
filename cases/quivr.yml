@@ -2,8 +2,10 @@
 # Sources: README.md "Try it" and "Contributing".
 # The README asks for: Linux on x86_64, Docker with Compose v2, the Go version in go.mod,
 # Python 3.12 with venv, and jq.
-# No correction is written yet. The study showed that "make check" also needs Node.js and the
-# Python packages pglast and PyYAML.
+# The study showed that "make check" also needs Node.js and the Python packages pglast and PyYAML.
+# Real run of 2026-12-03: the log confirms both, and names the file with the pinned Python packages.
+# Expected to stay "fail" after both corrections: scripts/contracts.sh (part of "make check") runs
+# "docker pull" and "docker run", and the README says "no Docker". The test container has no Docker.
 name: quivr
 repo: https://github.com/The-Vibe-Company/quivr
 commit: 75c8c6849b0ee8bc530f1bd1cee9cb423cc94cba
@@ -23,3 +25,19 @@ steps:
   - id: check
     run: make check
     source: "README.md > Contributing ('about two minutes, no Docker')"
+fixes:
+  # The virtual environment is outside the project folder, so that the checks of the project
+  # do not read its files.
+  - for: check
+    insert_before: >-
+      python3 -m venv "$HOME/quivr-venv" && . "$HOME/quivr-venv/bin/activate"
+      && pip install -r contracts/http/v0/checks/requirements.txt
+    readme_change: >-
+      Say that "make check" needs the pinned Python packages in an active virtual environment:
+      pip install -r contracts/http/v0/checks/requirements.txt. Without them, five parts of
+      "make check" stop with "No module named 'pglast'" or "No module named 'yaml'".
+  - for: check
+    insert_before: curl -fsSL https://deb.nodesource.com/setup_lts.x | bash - && apt-get install -y nodejs && node --version
+    readme_change: >-
+      Add Node.js to the requirements. The part "contracts" of "make check" runs
+      "node contracts/http/v0/checks/webhook.cjs" and stops with "node: command not found".

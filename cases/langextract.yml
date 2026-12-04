@@ -29,9 +29,14 @@ fixes:
     readme_change: >-
       In "From Source", create and activate a virtual environment before the pip commands.
       Ubuntu 24.04 and Debian 12 refuse pip outside a virtual environment.
-  # Not yet proven. The study only showed that three test files import the module "openai".
   - for: tests
     insert_before: pip install -e ".[openai]"
     readme_change: >-
       Say that the tests also need the OpenAI extra: pip install -e ".[openai]".
       Three test files import the module "openai".
+  - for: tests
+    insert_before: pip install 'setuptools>=77.0'
+    readme_change: >-
+      Say that the tests also need setuptools in the virtual environment:
+      pip install 'setuptools>=77.0'. Three tests in
+      tests/create_provider_plugin_test.py build a plugin with downloads forbidden.
