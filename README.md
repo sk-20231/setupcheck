@@ -41,6 +41,8 @@ A full report: [docs/example-report.md](docs/example-report.md).
 
 ## Quick start
 
+New here? The step-by-step guide is [docs/how-to-use.md](docs/how-to-use.md): install, your first check, how to read the result, and what to do when something goes wrong.
+
 Requirements: Python 3.10 or newer, and a running Docker service. Tested on Windows 11 with Docker Desktop; it should also work on Linux and macOS with Docker.
 
 ```
