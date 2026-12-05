@@ -3,7 +3,7 @@
 Two groups:
 
 * ``BASELINE`` makes a plain Ubuntu container look like a fresh developer machine:
-  git, curl, sudo, a C compiler and make. Nothing that belongs to one programming language.
+  git, curl, an SSH client, sudo, a C compiler and make. Nothing that belongs to one programming language.
 * ``resolve_use`` turns a short name such as ``node@22`` into the standard, official way to
   install that tool. A plan uses these for the requirements that a README names.
 
@@ -28,7 +28,7 @@ if reachable azure.archive.ubuntu.com 80 && [ -f /etc/apt/sources.list.d/ubuntu.
     /etc/apt/sources.list.d/ubuntu.sources
 fi
 apt-get update &&
-apt-get install -y --no-install-recommends ca-certificates curl git sudo build-essential &&
+apt-get install -y --no-install-recommends ca-certificates curl git openssh-client sudo build-essential &&
 # A person answers "Y" when apt asks for confirmation. This setting does the same.
 echo 'APT::Get::Assume-Yes "true";' > /etc/apt/apt.conf.d/90assume-yes
 """.strip()

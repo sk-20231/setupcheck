@@ -137,11 +137,11 @@ def classify(kind: str, result: CommandResult, log_text: str, sandbox: Sandbox) 
         network_note = match.group(0)
 
     if kind in ("prereq", "implied"):
-        return Cause(HARNESS, "a preparation step of setupcheck failed, not a README step")
+        return Cause(HARNESS, "a preparation step of setupcheck failed, not a documented step")
     if kind == "fix":
         return Cause(FIX_FAILED, "the correction itself failed")
     if network_note:
         # The log shows a network error, but the network works now. It can be a wrong address in
         # the README, or a short network problem. Plain code cannot decide this.
         return Cause(UNCLEAR, f"the log shows a network error ('{network_note}'), but the network check passed")
-    return Cause(DOCUMENTATION, "the command from the README failed in a clean environment")
+    return Cause(DOCUMENTATION, "the documented command fails in a clean environment")

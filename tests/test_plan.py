@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from setupcheck.installers import resolve_use
-from setupcheck.plan import PlanError, apply_fixes, load_plan, parse_plan
+from setupcheck.plan import PlanError, apply_fixes, load_plan, parse_plan, pin_command
 
 CASES = sorted((Path(__file__).parent.parent / "cases").glob("*.yml"))
 REPO = "https://example.com/owner/project"
@@ -18,7 +18,7 @@ def test_every_case_file_is_a_valid_plan(path):
     plan = load_plan(path)
     assert plan.name == path.stem
     assert plan.commit, "every case tests a fixed commit"
-    assert any(step.run.startswith("git checkout -q " + plan.commit) for step in plan.steps)
+    assert any(step.run == pin_command(plan.commit) for step in plan.steps)
     assert any(step.kind == "readme" and not step.skip for step in plan.steps)
     for step in plan.steps:
         assert step.source, f"step {step.id} must say where it is written"
@@ -40,9 +40,59 @@ def test_step_kinds_and_automatic_ids():
     )
     assert [s.kind for s in plan.steps] == ["prereq", "implied", "implied", "readme", "readme"]
     assert [s.id for s in plan.steps] == ["s1", "s2", "s3", "build", "s5"]
-    assert plan.steps[2].run == "git checkout -q abc1234"
+    assert plan.steps[2].run == pin_command("abc1234")
     assert plan.steps[4].skip == "never ends"
     assert plan.image == "ubuntu:24.04"
+
+
+def test_pin_keeps_the_branch_and_falls_back_when_detached():
+    command = pin_command("abc1234")
+    assert 'git checkout -q -B "$b" abc1234' in command
+    assert "else git checkout -q abc1234; fi" in command
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git clone git@github.com:simonw/sqlite-utils",
+        "git clone --depth 1 git@gitlab.com:group/project.git && cd project",
+        "git clone ssh://git@github.com/owner/project.git",
+        "cd /work\ngit clone git@github.com:owner/project.git",
+    ],
+)
+def test_an_ssh_clone_address_is_a_plan_error(command):
+    with pytest.raises(PlanError) as error:
+        parse_plan({"repo": REPO, "steps": [{"run": command}]})
+    assert "SSH address" in str(error.value)
+    assert "https" in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "fix",
+    [
+        {"for": "a", "insert_before": "git clone git@github.com:owner/project.git", "readme_change": "z"},
+        {"for": "a", "replace": "a", "run": "git clone git@github.com:owner/project.git", "readme_change": "z"},
+    ],
+)
+def test_an_ssh_clone_address_in_a_correction_is_a_plan_error(fix):
+    with pytest.raises(PlanError) as error:
+        parse_plan({"repo": REPO, "steps": [{"id": "a", "run": "make"}], "fixes": [fix]})
+    assert "SSH address" in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "step",
+    [
+        {"run": "git clone https://github.com/simonw/sqlite-utils"},
+        {"run": "git clone https://user@example.com/owner/project.git"},
+        {"run": "git clone https://github.com:443/owner/project.git"},
+        {"run": "git clone git@github.com:owner/project.git", "skip": "needs the reader's SSH key"},
+        {"run": "ssh-keygen -t ed25519 -N '' -f key && echo git@github.com:owner/project.git"},
+    ],
+)
+def test_https_addresses_and_skipped_ssh_steps_are_allowed(step):
+    plan = parse_plan({"repo": REPO, "steps": [step, {"run": "make"}]})
+    assert plan.steps[0].run == step["run"]
 
 
 @pytest.mark.parametrize(

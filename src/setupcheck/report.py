@@ -14,7 +14,7 @@ _HEADLINE = {
 }
 
 _CAUSE = {
-    envcheck.DOCUMENTATION: "the command from the README fails in a clean environment",
+    envcheck.DOCUMENTATION: "the documented command fails in a clean environment",
     envcheck.TIME_LIMIT: "could not test: time limit",
     envcheck.ENV_DISK: "could not test: no disk space on the test machine",
     envcheck.ENV_NETWORK: "could not test: network of the test machine",
@@ -107,13 +107,24 @@ def _step_dict(step: StepResult) -> dict:
     }
 
 
+def _cause_text(step: StepResult) -> str:
+    """The short label of the cause, and the detail only when it adds something to the label."""
+    label = _CAUSE.get(step.cause, step.cause)
+    detail = step.detail.strip()
+    if not detail or detail in label:
+        return f"{label}."
+    if label in detail:
+        return f"{detail}."
+    return f"{label}. {detail}"
+
+
 def _failure_lines(step: StepResult) -> list[str]:
     lines = [
         f"- Step: `{step.step_id}` ({step.kind})",
         f"- Written in: {step.source or 'not recorded'}",
         f"- Command: `{_one_line(step.command)}`",
         f"- Exit code: {step.exit_code}",
-        f"- Cause: {_CAUSE.get(step.cause, step.cause)}. {step.detail}",
+        f"- Cause: {_cause_text(step)}",
     ]
     if step.log_tail:
         lines += ["", "Last lines of the output:", "", "```", step.log_tail, "```"]

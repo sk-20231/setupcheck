@@ -37,6 +37,9 @@ def test_markdown_report_contains_the_facts(plan_of, tmp_path):
     assert "| `pip` | Create a virtual \\| environment first. | yes | yes |" in text
     assert "## Pass 1: the steps as written" in text
     assert "## Pass 2: with 1 correction(s)" in text
+    # The cause is written once, not as a label followed by a detail that says the same thing.
+    cause_line = next(line for line in text.splitlines() if line.startswith("- Cause:"))
+    assert cause_line == "- Cause: the documented command fails in a clean environment."
 
 
 def test_json_report_can_be_read_back(plan_of, tmp_path):

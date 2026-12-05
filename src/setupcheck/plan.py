@@ -51,6 +51,29 @@ _COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
 # and cannot pass an option to Docker.
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 _IMAGE = re.compile(r"^[a-z0-9][a-z0-9._/:@-]*$")
+# "git clone git@github.com:owner/repo.git" or "git clone ssh://...". Such an address needs the
+# reader's own SSH key, and a clean machine has none. The step would fail for that reason only,
+# and the report would blame the document (the real case: sqlite-utils, 2026-12-05).
+_SSH_CLONE = re.compile(r"\bgit\s+clone\b[^\n;&|]*\s(?:ssh://|[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:)")
+_SSH_MESSAGE = (
+    "'git clone' with an SSH address needs the reader's own SSH key, and the clean machine has none. "
+    "Use the https address (for example https://github.com/owner/repo.git) and name the SSH address in 'source'"
+)
+
+
+def pin_command(commit: str) -> str:
+    """The command of a ``pin: true`` step: check out the fixed commit.
+
+    After ``git clone``, git is on a branch (for example ``main``) that tracks ``origin/main``.
+    This command moves that branch to the fixed commit, so git stays on the branch, as it is for a
+    real contributor. A plain ``git checkout <commit>`` leaves git "detached" (on no branch), and
+    some test suites fail in that state (the real case: git-cliff, 2026-12-05). When git is already
+    detached, for example after ``git clone --branch <tag>``, the plain checkout is used.
+    """
+    return (
+        f'if b="$(git symbolic-ref -q --short HEAD)"; then git checkout -q -B "$b" {commit}; '
+        f"else git checkout -q {commit}; fi"
+    )
 
 
 class PlanError(ValueError):
@@ -207,7 +230,7 @@ def _parse_step(raw: Any, number: int, commit: str) -> Step:
     if forms[0] == "pin":
         if not commit:
             raise PlanError(f"{where}: 'pin: true' needs 'commit' at the top of the plan")
-        return Step(step_id, "implied", f"git checkout -q {commit}", source or "fixed commit, so the run can be repeated")
+        return Step(step_id, "implied", pin_command(commit), source or "fixed commit, so the run can be repeated")
 
     if forms[0] == "use":
         name = _text(raw, "use", where)
@@ -225,6 +248,8 @@ def _parse_step(raw: Any, number: int, commit: str) -> Step:
     kind = kind or "readme"
     if kind not in KINDS:
         raise PlanError(f"{where}: 'kind' must be one of {', '.join(KINDS)}")
+    if not skip and _SSH_CLONE.search(command):
+        raise PlanError(f"{where}: {_SSH_MESSAGE}")
     return Step(step_id, kind, command.strip(), source, skip, timeout)
 
 
@@ -256,6 +281,8 @@ def _parse_fix(raw: Any, number: int, step_ids: set[str]) -> Fix:
         command = raw["insert_before"]
         if not isinstance(command, str) or not command.strip():
             raise PlanError(f"{where}: 'insert_before' must be a command as text")
+        if _SSH_CLONE.search(command):
+            raise PlanError(f"{where}: {_SSH_MESSAGE}")
         return Fix(for_step, "insert_before", for_step, command.strip(), readme_change)
 
     target = _text(raw, "replace", where)
@@ -274,4 +301,6 @@ def _parse_fix(raw: Any, number: int, step_ids: set[str]) -> Fix:
         command = raw["run"]
         if not isinstance(command, str) or not command.strip():
             raise PlanError(f"{where}: 'run' must be a command as text")
+        if _SSH_CLONE.search(command):
+            raise PlanError(f"{where}: {_SSH_MESSAGE}")
     return Fix(for_step, "replace", target, command.strip(), readme_change)
