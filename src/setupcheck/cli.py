@@ -31,7 +31,7 @@ _EXIT = {
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="setupcheck",
-        description="Run the setup steps of a README in a clean container, and prove which steps are wrong.",
+        description="Check whether the setup steps in your README still work on a clean machine, and get a tested fix for each step that does not.",
     )
     parser.add_argument("--version", action="version", version=f"setupcheck {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
