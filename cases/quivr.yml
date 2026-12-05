@@ -5,7 +5,8 @@
 # The study showed that "make check" also needs Node.js and the Python packages pglast and PyYAML.
 # Real run of 2026-12-03: the log confirms both, and names the file with the pinned Python packages.
 # Expected to stay "fail" after both corrections: scripts/contracts.sh (part of "make check") runs
-# "docker pull" and "docker run", and the README says "no Docker". The test container has no Docker.
+# "docker pull" and "docker run". The README needs Docker for "make dev", but it says that "make check"
+# takes "about two minutes, no Docker". The test container has no Docker.
 name: quivr
 repo: https://github.com/The-Vibe-Company/quivr
 commit: 75c8c6849b0ee8bc530f1bd1cee9cb423cc94cba

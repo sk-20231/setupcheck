@@ -1,3 +1,5 @@
+> **Note.** This is the unedited report of a real run of [`cases/langextract.yml`](../cases/langextract.yml) on 2026-12-05. The last correction in the table ends with "or add setuptools to the test extra". That option was not tested; only the `pip install "setuptools>=77.0"` command was. The plan file now says so.
+
 # setupcheck report: langextract
 
 **Outcome: `pass_with_fixes`.** The setup steps work only with corrections. Each correction is proven by a full replay in a new clean container.

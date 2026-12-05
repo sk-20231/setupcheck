@@ -66,6 +66,6 @@ fixes:
     insert_before: pip install "setuptools>=77.0"
     readme_change: >-
       In README.md "Testing" (and CONTRIBUTING.md "4. Linting and Testing"), add 'pip install "setuptools>=77.0"'
-      before "pytest tests" (tox.ini installs it for the plugin-integration environment), or add setuptools to the
-      "test" extra. Without it, three tests in tests/create_provider_plugin_test.py fail with
-      "ModuleNotFoundError: No module named 'setuptools'", because a new virtual environment of Python 3.12 has no setuptools.
+      before "pytest tests" (tox.ini installs it for the plugin-integration environment). Without it, three tests in
+      tests/create_provider_plugin_test.py fail with "ModuleNotFoundError: No module named 'setuptools'", because a new
+      virtual environment of Python 3.12 has no setuptools. (Not tested: adding setuptools to the "test" extra.)
