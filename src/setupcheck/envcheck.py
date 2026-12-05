@@ -7,7 +7,10 @@ failure in the study of ten repositories:
 * the package server was not reachable from the test machine,
 * large builds filled the disk,
 * a build did not finish in the time limit,
-* a test of a desktop program needed a graphical display.
+* a test of a desktop program needed a graphical display,
+* a passed test had a network error word in its name (quivr),
+* a download failed once and then worked on the next attempt (copilotkit: pnpm printed
+  "error (ECONNRESET). Will retry in 10 seconds." five times, and the real failure was a compile error).
 """
 
 from __future__ import annotations
@@ -58,6 +61,18 @@ _TEST_PROGRESS_LINE = re.compile(
     re.MULTILINE,
 )
 
+# Lines that say "this download failed and will be tried again". They are warnings, not the end of
+# the step: when every attempt fails, the tool prints a final error, and that line still counts.
+# Examples: pnpm "WARN  GET <url> error (ECONNRESET). Will retry in 10 seconds. 2 retries left.",
+# pip "WARNING: Retrying (Retry(total=4, ...)) after connection broken by ...",
+# cargo "warning: spurious network error (2 tries remaining): ...".
+# Only the pnpm form was seen in a real log of this project; the other two are written from memory.
+# These lines are removed only before the search for network words.
+_RETRY_LINE = re.compile(
+    r"^.*\b(?:will retry|retrying|retries left|tries remaining)\b.*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+
 # A site that every setup needs. When it is not reachable from the container, the network is the problem.
 _NETWORK_PROBE = "timeout 10 bash -c 'exec 3<>/dev/tcp/github.com/443'"
 _LOG_LIMIT = 2_000_000  # read at most the last 2 MB of a log
@@ -90,6 +105,11 @@ def without_test_progress(log_text: str) -> str:
     return _TEST_PROGRESS_LINE.sub("", log_text)
 
 
+def without_retry_warnings(log_text: str) -> str:
+    """The log without the lines that only say "this download will be tried again"."""
+    return _RETRY_LINE.sub("", log_text)
+
+
 def classify(kind: str, result: CommandResult, log_text: str, sandbox: Sandbox) -> Cause:
     """Decide the cause of a failed step of the given kind."""
     if result.timed_out:
@@ -108,7 +128,7 @@ def classify(kind: str, result: CommandResult, log_text: str, sandbox: Sandbox) 
     if match:
         return Cause(ENV_DISPLAY, f"the step needs a graphical display, and the container has none ('{match.group(0)}')")
 
-    match = _NETWORK.search(log_text)
+    match = _NETWORK.search(without_retry_warnings(log_text))
     network_note = ""
     if match:
         code, _ = sandbox.quick(_NETWORK_PROBE)

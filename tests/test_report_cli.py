@@ -109,6 +109,43 @@ def test_error_word_in_the_output_of_a_failed_test_still_counts(line, expected):
     assert cause.code == expected
 
 
+# The real case: lines from the copilotkit log of 2026-12-05. pnpm retried these downloads with
+# success; the step failed because better-sqlite3 does not compile with Node.js 26.
+_PNPM_RETRIES = (
+    " WARN  GET https://registry.npmjs.org/cliui/-/cliui-9.0.1.tgz error (ECONNRESET). Will retry in 10 seconds. 2 retries left.\n"
+    " WARN  GET https://registry.npmjs.org/listr2/-/listr2-10.2.1.tgz error (ECONNRESET). Will retry in 10 seconds. 2 retries left.\n"
+)
+_COMPILE_ERROR = (
+    "./src/util/binder.lzz:40:37: error: 'class v8::Object' has no member named 'GetPrototype'; did you mean 'GetPrototypeV2'?\n"
+    " ELIFECYCLE  Command failed with exit code 1.\n"
+)
+
+
+@pytest.mark.parametrize(
+    "retry_lines",
+    [
+        _PNPM_RETRIES,
+        "WARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by "
+        "'ProtocolError('Connection aborted.', ConnectionResetError(104, 'Connection reset by peer'))': /simple/requests/\n",
+        "warning: spurious network error (2 tries remaining): [7] Could not connect to server (Failed to connect to index.crates.io)\n",
+    ],
+)
+@pytest.mark.parametrize("network_ok", [True, False])
+def test_a_download_that_is_retried_is_not_an_environment_failure(retry_lines, network_ok):
+    sandbox = FakeWorld(lambda command, number: 0, network_ok=network_ok).make("image")
+    cause = envcheck.classify("readme", CommandResult(1, False, 1.0), retry_lines + _COMPILE_ERROR, sandbox)
+    assert cause.code == envcheck.DOCUMENTATION
+
+
+@pytest.mark.parametrize("network_ok, expected", [(True, envcheck.UNCLEAR), (False, envcheck.ENV_NETWORK)])
+def test_a_final_network_error_after_retries_still_counts(network_ok, expected):
+    # When every attempt fails, the final error line has the network word and no retry phrase.
+    final = " ERR_PNPM_META_FETCH_FAIL  GET https://registry.npmjs.org/cliui: request failed, reason: read ECONNRESET\n"
+    sandbox = FakeWorld(lambda command, number: 0, network_ok=network_ok).make("image")
+    cause = envcheck.classify("readme", CommandResult(1, False, 1.0), _PNPM_RETRIES + final, sandbox)
+    assert cause.code == expected
+
+
 def test_cli_check_shows_the_steps(capsys):
     assert cli.main(["check", str(CASES / "copilotkit.yml")]) == 0
     out = capsys.readouterr().out
