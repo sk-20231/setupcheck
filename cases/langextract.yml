@@ -1,42 +1,71 @@
-# google/langextract (Python). Read on 2026-12-01.
-# Sources: README.md "Installation > From Source"; CONTRIBUTING.md "4. Linting and Testing".
-# Note from reading: the README names no Python version for the "From Source" steps.
+# google/langextract (Python). The plan of the study (2026-12-01) had 3 corrections. This version was
+# written by a coding agent with the setupcheck skill in a blind test (2026-12-04); it found a fourth (pylint).
+# Plan written only from README.md and CONTRIBUTING.md at the fixed commit.
+# Path: build from source and run the tests, on Linux.
+# No command was changed. The README "Testing" block repeats "git clone" and "cd langextract";
+# these two commands are run only one time (from "Installation > From Source").
+# Left out on purpose: PyPI install, Docker, tox (a second way to run the same tests; the
+# documents do not say how to install tox or Python 3.10 and 3.11 together), the Ollama
+# integration test, the formatters and the pre-commit hooks (not part of build and test).
 name: langextract
 repo: https://github.com/google/langextract
 commit: e086340b154a7f377946f6ca1679b518a588b15a
 steps:
   - use: python
-  - run: git clone https://github.com/google/langextract.git
+  - id: clone
+    run: git clone https://github.com/google/langextract.git
     source: "README.md > Installation > From Source"
-  - run: cd langextract
+  - id: cd
+    run: cd langextract
     source: "README.md > Installation > From Source"
   - pin: true
   - id: pip-basic
     run: pip install -e .
-    source: "README.md > Installation > From Source (basic installation)"
+    source: "README.md > Installation > From Source"
   - id: pip-dev
     run: pip install -e ".[dev]"
-    source: "README.md > Installation > From Source (development)"
+    source: "README.md > Installation > From Source"
   - id: pip-test
     run: pip install -e ".[test]"
-    source: "README.md > Installation > From Source (testing)"
+    source: "README.md > Installation > From Source"
+  - id: pylint
+    run: pylint --rcfile=.pylintrc langextract tests
+    source: "CONTRIBUTING.md > Contribution Process > 4. Linting and Testing"
   - id: tests
     run: pytest tests
-    source: "CONTRIBUTING.md > 4. Linting and Testing"
+    source: "README.md > Testing"
+  - run: tox -e ollama-integration
+    source: "README.md > Testing > Ollama Integration Testing"
+    skip: needs a running Ollama server with the gemma2:2b model
 fixes:
   - for: pip-basic
-    insert_before: python3 -m venv .venv && . .venv/bin/activate
+    insert_before: python3 -m venv langextract_env && source langextract_env/bin/activate
     readme_change: >-
-      In "From Source", create and activate a virtual environment before the pip commands.
-      Ubuntu 24.04 and Debian 12 refuse pip outside a virtual environment.
+      In README.md "Installation > From Source", add the virtual environment commands that
+      "From PyPI" already shows (python3 -m venv langextract_env, then source langextract_env/bin/activate)
+      before "pip install -e .". On Ubuntu 24.04 the command "pip install -e ." stops with
+      "error: externally-managed-environment" outside a virtual environment.
+  - for: pylint
+    replace: pylint
+    run: pylint --rcfile=.pylintrc langextract && pylint --rcfile=tests/.pylintrc tests
+    readme_change: >-
+      In CONTRIBUTING.md "4. Linting and Testing" and README.md "Linting", replace
+      "pylint --rcfile=.pylintrc langextract tests" by the two commands that tox.ini uses (lint-src and lint-tests):
+      "pylint --rcfile=.pylintrc langextract" and "pylint --rcfile=tests/.pylintrc tests". The written command
+      checks the tests with the rules for the source code and ends with exit code 30
+      (682 messages in tests/, for example R1735 use-dict-literal, W0212 protected-access, E0401 import-error for "openai").
   - for: tests
-    insert_before: pip install -e ".[openai]"
+    replace: pip-test
+    run: pip install -e ".[openai,test]"
     readme_change: >-
-      Say that the tests also need the OpenAI extra: pip install -e ".[openai]".
-      Three test files import the module "openai".
+      In README.md "Installation > From Source" and "Testing", replace 'pip install -e ".[test]"' by
+      'pip install -e ".[openai,test]"' (tox.ini installs ".[openai,dev,test]"). Without the "openai" extra,
+      "pytest tests" stops during collection of tests/factory_test.py, tests/inference_test.py and
+      tests/provider_schema_test.py with "ModuleNotFoundError: No module named 'openai'".
   - for: tests
-    insert_before: pip install 'setuptools>=77.0'
+    insert_before: pip install "setuptools>=77.0"
     readme_change: >-
-      Say that the tests also need setuptools in the virtual environment:
-      pip install 'setuptools>=77.0'. Three tests in
-      tests/create_provider_plugin_test.py build a plugin with downloads forbidden.
+      In README.md "Testing" (and CONTRIBUTING.md "4. Linting and Testing"), add 'pip install "setuptools>=77.0"'
+      before "pytest tests" (tox.ini installs it for the plugin-integration environment), or add setuptools to the
+      "test" extra. Without it, three tests in tests/create_provider_plugin_test.py fail with
+      "ModuleNotFoundError: No module named 'setuptools'", because a new virtual environment of Python 3.12 has no setuptools.

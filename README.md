@@ -2,37 +2,80 @@
 
 **Do the setup steps in your README still work?**
 
-Setup steps become wrong without anyone noticing, because the computers of the team are already set up. Newcomers and AI coding agents then lose hours. `setupcheck` runs the steps in a clean container, exactly as they are written, and tells you the first step that fails. When a correction is known, it proves the correction by a full replay in a new clean container.
+Setup steps become wrong without anyone noticing: the tools around them change, and the computers of the team are already set up. Newcomers and AI coding agents then lose hours. `setupcheck` runs the documented steps in a clean container, exactly as they are written, and shows the first step that fails. When you or your coding agent add a correction, `setupcheck` proves it by a full replay from zero in a new clean container.
 
-Status: early development. Version 0.1 reads the steps from a small plan file that a person writes. A later version will create the plan from the README.
+[![tests](https://github.com/sk-20231/setupcheck/actions/workflows/tests.yml/badge.svg)](https://github.com/sk-20231/setupcheck/actions/workflows/tests.yml)
 
 ## Why
 
-In a study of ten popular repositories (December 2026), the documented setup steps failed in five. In two of them, a second wrong step was hidden behind the first one. The ten plans are in [`cases/`](cases/).
+In a [study of ten popular repositories](docs/study.md) (December 2026), a documented setup step failed on a clean Ubuntu 24.04 machine in five of them. In two, a second wrong step was hidden behind the first one. Examples:
 
-## How it works
+- `pip install -e .` stops with "externally-managed-environment", because the steps create no virtual environment.
+- "Node.js 20.x or later" allows Node 26, and a dependency does not compile with it.
+- A build script is in a sub-folder, and the text does not say so.
 
-1. A **plan** lists the steps of one repository: the commands from the README, the tools that the README names as requirements, and optional corrections.
-2. `setupcheck` starts a plain `ubuntu:24.04` container with only `git`, `curl`, `sudo`, a C compiler and `make`. Nothing of your computer is shared with the container.
-3. **Pass 1** runs the steps exactly as written and stops at the first failure.
-4. When the plan has a correction for the failed step, the next pass starts **from zero in a new container** with the correction applied. This repeats until a pass finishes without a failure.
-5. A failure caused by the test environment (network, full disk, time limit, no graphical display) is reported as "could not test". It is never counted against the README.
+None of these is visible on a computer that is already set up.
 
-A correction is reported as proven only when the step failed without it, passed with it, and the whole final pass finished in a clean container.
+## What a result looks like
 
-## Use
-
-Requirements: Python 3.10 or newer, and a running Docker service.
+A shortened summary of a real run on google/langextract (commit `e086340`, December 2026):
 
 ```
-pip install -e .
+Outcome: pass_with_fixes. The setup steps work only with corrections.
+Each correction is proven by a full replay in a new clean container.
+
+First step that fails as written
+- Written in: README.md > Installation > From Source
+- Command: pip install -e .
+- Cause: the documented command fails in a clean environment.
+  error: externally-managed-environment
+
+Corrections                                        step passes  full replay passes
+- create a virtual environment before pip          yes          yes
+- install the "openai" extra before the tests      yes          yes
+- install setuptools before the tests              yes          yes
+- run pylint with the two rule files of tox.ini    yes          yes
+```
+
+A full report: [docs/example-report.md](docs/example-report.md).
+
+## Quick start
+
+Requirements: Python 3.10 or newer, and a running Docker service. Tested on Windows 11 with Docker Desktop; it should also work on Linux and macOS with Docker.
+
+```
+pip install git+https://github.com/sk-20231/setupcheck
+```
+
+### With a coding agent (recommended)
+
+The plan file is easiest to write with a coding agent. The skill in [`skills/setupcheck/SKILL.md`](skills/setupcheck/SKILL.md) tells the agent how to read the documents, write the plan, run `setupcheck`, find the cause of each failure, and report only what `setupcheck` proved.
+
+- **Claude Code:** copy the folder `skills/setupcheck` to `~/.claude/skills/setupcheck` (for all your projects) or to `.claude/skills/setupcheck` in one project. Then ask: *"Check the setup instructions of https://github.com/owner/repo with setupcheck."*
+- **Other agents:** give the agent the text of `SKILL.md` as instructions, together with the repository address.
+
+The reading is done by your own agent, so it uses your agent's usage. One check used between 80,000 and 125,000 tokens in our tests, and between 2 and 45 minutes of container time.
+
+### With a plan that you write
+
+```
 setupcheck check cases/langextract.yml     # show the steps, run nothing
 setupcheck run cases/langextract.yml       # run them in a clean container
 ```
 
 The report is written to `out/<plan name>/report.md` and `result.json`. Each step has its own log file.
 
-Exit codes of `setupcheck run`: `0` every step works as written; `1` the README needs a change; `2` could not test, or setupcheck itself failed; `3` the plan file is not valid.
+Exit codes of `setupcheck run`: `0` every step works as written; `1` the document needs a change; `2` could not test, or setupcheck itself failed; `3` the plan file is not valid.
+
+## How it works
+
+1. A **plan** lists the steps of one repository: the documented commands, the tools that the documents name as requirements, and optional corrections.
+2. `setupcheck` starts a plain `ubuntu:24.04` container with only `git`, `curl`, an SSH client, `sudo`, a C compiler and `make`. Nothing of your computer is shared with the container.
+3. **Pass 1** runs the steps exactly as written and stops at the first failure.
+4. When the plan has a correction for the failed step, the next pass starts **from zero in a new container** with the correction applied. This repeats until a pass finishes without a failure.
+5. A failure caused by the test environment (network, full disk, too little memory, time limit, no graphical display) is reported as "could not test". It is never counted against the document.
+
+A correction is reported as proven only when the step failed without it, passed with it, and the whole final pass finished in a clean container.
 
 ## A plan file
 
@@ -41,13 +84,13 @@ name: langextract
 repo: https://github.com/google/langextract
 commit: e086340b154a7f377946f6ca1679b518a588b15a   # optional: test one fixed commit
 steps:
-  - use: python                    # a requirement that the README names
+  - use: python                    # a requirement that the document names
   - run: git clone https://github.com/google/langextract.git
     source: "README.md > Installation > From Source"
   - run: cd langextract
   - pin: true                      # check out the fixed commit here
   - id: pip-basic
-    run: pip install -e .          # copied exactly from the README
+    run: pip install -e .          # copied exactly from the document
   - run: npm run dev
     skip: starts a server that never ends
 fixes:
@@ -56,7 +99,7 @@ fixes:
     readme_change: Create and activate a virtual environment before the pip commands.
 ```
 
-Kinds of step: a `run` step is a README command by default; `kind: implied` marks a step that every reader must do but the README does not write (for example `git clone`); a `use` step installs a named requirement in the standard official way.
+Kinds of step: a `run` step is a documented command by default; `kind: implied` marks a step that every reader must do but the document does not write (for example `git clone`); a `use` step installs a named requirement in the standard official way.
 
 Names for `use`: `python`, `node-lts`, `node@<major>`, `pnpm`, `rust`, `uv`, `dotnet@<channel>`, `go@<version>`, `go@go.mod`, `apt:<package ...>`.
 
@@ -64,9 +107,17 @@ A correction either inserts a command before the failing step (`insert_before`),
 
 ## Limits
 
-- Linux only (`ubuntu:24.04`).
-- A variable that one step sets without `export` is not kept for the next step. The working folder and exported variables are kept.
+- Linux containers only (`ubuntu:24.04` by default). Steps for Windows or macOS are not tested.
 - Steps that need a database, secrets, Docker inside the container, or a graphical display cannot be tested.
+- A variable that one step sets without `export` is not kept for the next step. The working folder and exported variables are kept.
+- **A finding can be wrong.** The tool separates environment problems from documentation problems with fixed rules, and new kinds of false findings are possible. Read the log before you report a finding.
+
+## Before you report a finding to a project
+
+1. Check that the newest commit still has the same text.
+2. Search the open and closed issues and pull requests. Someone may have reported it already.
+3. Read the contribution rules: some projects want an issue before a pull request, some need a licence agreement, and some do not accept pull requests written with AI.
+4. Write facts, not judgements: the command, the error, the commit, the machine and the tool versions, and the proven correction.
 
 ## Development
 
@@ -76,3 +127,7 @@ pytest
 ```
 
 The tests of the run logic use a simulated container. The tests in `tests/test_docker.py` use a real container and are skipped when Docker is not running.
+
+## License
+
+[MIT](LICENSE)

@@ -11,7 +11,7 @@ Your part is reading and thinking. The proof is the part of `setupcheck`. Report
 
 ## Before you start
 
-1. `setupcheck --version` must work. If it does not, install the tool: `pip install -e .` in the folder of the setupcheck repository.
+1. `setupcheck --version` must work. If it does not, ask the user before you install anything. The install command is `pip install git+https://github.com/sk-20231/setupcheck` (or `pip install -e .` in a local copy of the setupcheck repository).
 2. `docker info` must work. If it does not, stop and ask the user to start Docker.
 3. One run takes between 2 and 45 minutes. Start `setupcheck run` in the background when your tools have a time limit, and wait for it to finish.
 4. Never run the setup commands on the machine of the user. They run only inside the container that `setupcheck` starts.
@@ -192,4 +192,10 @@ Use these parts, in this order:
 4. **Not tested**: the skipped steps with the reasons, and the paths and commands that you left out of the plan.
 5. The plan file, so that anyone can repeat the run.
 
-Do not open an issue or a pull request, and do not contact the maintainers, unless the user asks for it.
+Write facts, not judgements: "this step failed on `ubuntu:24.04` with Python 3.12 at commit `abc1234`", not "the README is broken". A document can become wrong because the tools around it changed, so name the versions and the commit.
+
+Do not open an issue or a pull request, and do not contact the maintainers, unless the user asks for it. When the user asks, check these first and tell the user what you found:
+
+1. **The newest commit.** Is the tested text still the same on the default branch? If not, test again.
+2. **Existing issues and pull requests**, open and closed, about the same step. If one already covers the finding, do not open another; you can add new, proven facts to it.
+3. **The contribution rules** of the project (CONTRIBUTING.md, the pull request template, the code of conduct): an issue may be required before a pull request; a licence agreement may be required; some projects do not accept pull requests written with AI, and some ask you to say that AI was used; some protect their documentation files. When the rules do not allow a pull request, an issue may still be welcome.

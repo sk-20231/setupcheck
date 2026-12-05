@@ -4,12 +4,27 @@ build-backend = "hatchling.build"
 
 [project]
 name = "setupcheck"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Run the setup steps of a README in a clean container, and prove which steps are wrong."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
+authors = [{ name = "Sayali Kulkarni" }]
+keywords = ["documentation", "readme", "setup", "docker", "testing", "ai-agents"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Documentation",
+    "Topic :: Software Development :: Testing",
+]
 dependencies = ["pyyaml>=6.0"]
+
+[project.urls]
+Homepage = "https://github.com/sk-20231/setupcheck"
+Issues = "https://github.com/sk-20231/setupcheck/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
