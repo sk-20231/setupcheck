@@ -16,17 +16,22 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+# The folder for the files of setupcheck inside the container. A hidden name that no project
+# uses: with the old name "/setupcheck", "git clone .../setupcheck.git" failed (2026-12-06).
+STATE = "/.setupcheck-state"
+
 # Runs inside the container. It loads the state of the earlier steps, runs the command of this
-# step in the same shell, and saves the state again.
+# step in the same shell, and saves the state again. The first step starts in the home folder,
+# as a new terminal does.
 _STEP_SCRIPT = r"""
-[ -f /setupcheck/env.sh ] && . /setupcheck/env.sh
-[ -f /setupcheck/cwd ] && cd "$(cat /setupcheck/cwd)"
-. /setupcheck/cmd.sh
+[ -f {state}/env.sh ] && . {state}/env.sh
+if [ -f {state}/cwd ]; then cd "$(cat {state}/cwd)"; else cd "$HOME"; fi
+. {state}/cmd.sh
 __setupcheck_rc=$?
-export -p > /setupcheck/env.sh
-pwd > /setupcheck/cwd
+export -p > {state}/env.sh
+pwd > {state}/cwd
 exit $__setupcheck_rc
-""".lstrip()
+""".lstrip().replace("{state}", STATE)
 
 
 @dataclass(frozen=True)
@@ -68,13 +73,13 @@ class DockerSandbox:
         if done.returncode != 0:
             raise SandboxError(f"cannot start a container from '{self.image}': {_last_line(done.stdout)}")
         self._started = True
-        self._write_file("/setupcheck/step.sh", _STEP_SCRIPT)
+        self._write_file(f"{STATE}/step.sh", _STEP_SCRIPT)
 
     def run(self, command: str, timeout: int, log_path: Path) -> CommandResult:
-        self._write_file("/setupcheck/cmd.sh", command + "\n")
+        self._write_file(f"{STATE}/cmd.sh", command + "\n")
         log_path.parent.mkdir(parents=True, exist_ok=True)
         args = ["docker", "exec", self.name, "timeout", "--signal=TERM", "--kill-after=15", str(timeout)]
-        args += ["bash", "/setupcheck/step.sh"]
+        args += ["bash", f"{STATE}/step.sh"]
         started = time.monotonic()
         timed_out = False
         with log_path.open("wb") as log:

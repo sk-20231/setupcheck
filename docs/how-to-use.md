@@ -14,9 +14,13 @@ This page takes you from nothing to your first result. It takes about 10 minutes
 Install the tool:
 
 ```
+python3 -m venv .venv
+. .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install git+https://github.com/sk-20231/setupcheck
 setupcheck --version
 ```
+
+Run `. .venv/bin/activate` again in each new terminal before you use `setupcheck`.
 
 Install the skill for your agent. The skill is one file, [`skills/setupcheck/SKILL.md`](../skills/setupcheck/SKILL.md). It tells the agent how to read the documents, write the plan, run `setupcheck`, and report only what `setupcheck` proved.
 

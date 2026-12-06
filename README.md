@@ -46,8 +46,12 @@ New here? The step-by-step guide is [docs/how-to-use.md](docs/how-to-use.md): in
 Requirements: Python 3.10 or newer, and a running Docker service. Tested on Windows 11 with Docker Desktop; it should also work on Linux and macOS with Docker.
 
 ```
+python3 -m venv .venv
+. .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install git+https://github.com/sk-20231/setupcheck
 ```
+
+The virtual environment is needed on Ubuntu 24.04 and other systems that refuse `pip` outside one ("externally-managed-environment").
 
 ### With a coding agent (recommended)
 
@@ -61,6 +65,7 @@ The reading is done by your own agent, so it uses your agent's usage. One check 
 ### With a plan that you write
 
 ```
+curl -fsSLO https://raw.githubusercontent.com/sk-20231/setupcheck/main/cases/langextract.yml && mkdir -p cases && mv langextract.yml cases/
 setupcheck check cases/langextract.yml     # show the steps, run nothing
 setupcheck run cases/langextract.yml       # run them in a clean container
 ```
@@ -124,6 +129,10 @@ A correction either inserts a command before the failing step (`insert_before`),
 ## Development
 
 ```
+git clone https://github.com/sk-20231/setupcheck.git
+cd setupcheck
+python3 -m venv .venv
+. .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 pytest
 ```

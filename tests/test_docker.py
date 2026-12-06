@@ -32,6 +32,21 @@ def test_state_is_kept_between_steps(tmp_path):
         sandbox.stop()
 
 
+def test_first_step_starts_at_home_and_a_folder_named_setupcheck_is_free(tmp_path):
+    # The real case: "git clone .../setupcheck.git" failed because the tool kept its own files in
+    # "/setupcheck", and every step started in "/".
+    sandbox = DockerSandbox("ubuntu:24.04")
+    sandbox.start()
+    try:
+        assert sandbox.run("pwd", 60, tmp_path / "1.log").exit_code == 0
+        assert (tmp_path / "1.log").read_text(encoding="utf-8").strip() == "/root"
+        assert sandbox.run("cd / && mkdir setupcheck && cd setupcheck", 60, tmp_path / "2.log").exit_code == 0
+        assert sandbox.run("pwd", 60, tmp_path / "3.log").exit_code == 0
+        assert (tmp_path / "3.log").read_text(encoding="utf-8").strip() == "/setupcheck"
+    finally:
+        sandbox.stop()
+
+
 def test_pin_stays_on_the_cloned_branch(tmp_path):
     # The real case: a git-cliff test needs the upstream of the current branch, and failed after
     # a plain "git checkout <commit>" left git on no branch.
