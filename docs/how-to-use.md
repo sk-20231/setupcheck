@@ -11,16 +11,27 @@ This page takes you from nothing to your first result. It takes about 10 minutes
 
 ## 2. Install
 
-Install the tool:
+Install the tool. On Linux, macOS, or Git Bash on Windows:
 
 ```
 python3 -m venv .venv
-. .venv/bin/activate          # Windows: .venv\Scripts\activate
+. .venv/bin/activate
 pip install git+https://github.com/sk-20231/setupcheck
 setupcheck --version
 ```
 
-Run `. .venv/bin/activate` again in each new terminal before you use `setupcheck`.
+In Windows PowerShell:
+
+```
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install git+https://github.com/sk-20231/setupcheck
+setupcheck --version
+```
+
+If PowerShell says that running scripts is disabled, run this once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+Activate the environment again in each new terminal before you use `setupcheck` (`. .venv/bin/activate`, or `.venv\Scripts\Activate.ps1` in PowerShell).
 
 Install the skill for your agent. The skill is one file, [`skills/setupcheck/SKILL.md`](../skills/setupcheck/SKILL.md). It tells the agent how to read the documents, write the plan, run `setupcheck`, and report only what `setupcheck` proved.
 

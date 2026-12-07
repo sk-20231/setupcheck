@@ -43,13 +43,25 @@ A full report: [docs/example-report.md](docs/example-report.md).
 
 New here? The step-by-step guide is [docs/how-to-use.md](docs/how-to-use.md): install, your first check, how to read the result, and what to do when something goes wrong.
 
-Requirements: Python 3.10 or newer, and a running Docker service. Tested on Windows 11 with Docker Desktop; it should also work on Linux and macOS with Docker.
+Requirements: Python 3.10 or newer, git, and a running Docker service. Tested on Windows 11 (Git Bash and PowerShell 5.1) with Docker Desktop; it should also work on Linux and macOS with Docker.
+
+Linux, macOS, or Git Bash on Windows:
 
 ```
 python3 -m venv .venv
-. .venv/bin/activate          # Windows: .venv\Scripts\activate
+. .venv/bin/activate
 pip install git+https://github.com/sk-20231/setupcheck
 ```
+
+Windows PowerShell:
+
+```
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install git+https://github.com/sk-20231/setupcheck
+```
+
+If PowerShell says that running scripts is disabled, run this once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
 The virtual environment is needed on Ubuntu 24.04 and other systems that refuse `pip` outside one ("externally-managed-environment").
 
@@ -65,10 +77,13 @@ The reading is done by your own agent, so it uses your agent's usage. One check 
 ### With a plan that you write
 
 ```
-curl -fsSLO https://raw.githubusercontent.com/sk-20231/setupcheck/main/cases/langextract.yml && mkdir -p cases && mv langextract.yml cases/
+mkdir cases
+curl -fsSL -o cases/langextract.yml https://raw.githubusercontent.com/sk-20231/setupcheck/main/cases/langextract.yml
 setupcheck check cases/langextract.yml     # show the steps, run nothing
 setupcheck run cases/langextract.yml       # run them in a clean container
 ```
+
+In Windows PowerShell, write `curl.exe` instead of `curl`.
 
 The report is written to `out/<plan name>/report.md` and `result.json`. Each step has its own log file.
 
