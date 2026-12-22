@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do the setup steps of popular repositories work? 5 of 10 failed</title>
+<meta name="description" content="Ten popular open source repositories, their documented setup steps followed exactly as written on a clean Ubuntu 24.04 machine. Five failed at a documented step.">
+<style>
+  :root {
+    --bg: #fbfaf7; --surface: #ffffff; --ink: #1c1b19; --muted: #625f58; --line: #e3dfd6;
+    --fail: #b3261e; --fail-bg: #fbeceb; --pass: #1f6b3b; --pass-bg: #e8f3ec;
+    --note: #7a5200; --note-bg: #fbf1dc; --link: #1a4fa3; --code-bg: #f1eee7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151412; --surface: #1e1d1a; --ink: #edeae3; --muted: #a8a399; --line: #34322d;
+      --fail: #ff9d94; --fail-bg: #3b1d1a; --pass: #8fd3a6; --pass-bg: #18301f;
+      --note: #f0c36a; --note-bg: #33290f; --link: #9dbcf5; --code-bg: #2a2824;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  main { max-width: 1080px; margin: 0 auto; padding: 48px 20px 72px; }
+  a { color: var(--link); }
+  code {
+    font: 0.88em/1.4 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere;
+  }
+  .eyebrow { font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+  h1 { font-size: clamp(1.9rem, 4.6vw, 3rem); line-height: 1.12; margin: 0 0 16px; letter-spacing: -0.02em; max-width: 20ch; }
+  h1 .num { color: var(--fail); }
+  .lede { font-size: 1.13rem; color: var(--muted); max-width: 64ch; margin: 0 0 32px; }
+  h2 { font-size: 1.3rem; margin: 56px 0 12px; letter-spacing: -0.01em; }
+  p, li { max-width: 72ch; }
+  ul { padding-left: 1.2em; }
+  li { margin: 6px 0; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0 0 40px; }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .tile b { display: block; font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .tile span { color: var(--muted); font-size: 0.92rem; }
+  .tile.bad b { color: var(--fail); }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+  .controls button {
+    font: inherit; font-size: 0.92rem; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  }
+  .controls button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .controls input {
+    font: inherit; font-size: 0.92rem; padding: 6px 12px; border-radius: 8px; min-width: 220px; margin-left: auto;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  }
+  .controls button:focus-visible, .controls input:focus-visible, a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+  .tablewrap { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.94rem; }
+  th { text-align: left; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  th, td { padding: 14px 16px; vertical-align: top; border-bottom: 1px solid var(--line); }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.project { min-width: 190px; }
+  th:nth-child(3) { width: 21%; }
+  th:nth-child(4) { width: 30%; }
+  th:nth-child(5) { width: 24%; }
+  td:nth-child(3) code { overflow-wrap: normal; word-break: normal; }
+  td.project a { font-weight: 600; text-decoration: none; }
+  td.project a:hover { text-decoration: underline; }
+  .meta { display: block; color: var(--muted); font-size: 0.84rem; margin-top: 2px; }
+  .badge { display: inline-block; white-space: nowrap; font-size: 0.82rem; font-weight: 600; padding: 2px 10px; border-radius: 999px; }
+  .badge.fail { color: var(--fail); background: var(--fail-bg); }
+  .badge.pass { color: var(--pass); background: var(--pass-bg); }
+  .status { display: block; margin-top: 6px; font-size: 0.84rem; }
+  .status.proven { color: var(--pass); }
+  .status.partial { color: var(--note); }
+  .empty { padding: 24px 16px; color: var(--muted); display: none; }
+  .small { font-size: 0.9rem; color: var(--muted); }
+  .callout { background: var(--note-bg); border-radius: 10px; padding: 14px 18px; margin: 20px 0 0; max-width: 78ch; }
+  footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
+
+  @media (max-width: 760px) {
+    thead { position: absolute; left: -9999px; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
+    tbody tr:last-child { border-bottom: 0; }
+    td { border: 0; padding: 6px 16px; }
+    td[data-label]:not(:empty)::before {
+      content: attr(data-label); display: block; font-size: 0.72rem; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 2px;
+    }
+    td:empty { display: none; }
+    .controls input { margin-left: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">A small study &middot; December 2026</p>
+  <h1><span class="num">5 of 10</span> popular open source projects failed at a documented setup step</h1>
+  <p class="lede">I followed the setup steps of ten popular repositories exactly as they are written, on a clean Ubuntu 24.04 machine. In five of them a documented command stopped with an error. In two, a second wrong step was hidden behind the first one.</p>
+
+  <div class="tiles">
+    <div class="tile"><b>10</b><span>repositories tested, two for each of five languages</span></div>
+    <div class="tile bad"><b>5</b><span>failed at a documented step</span></div>
+    <div class="tile bad"><b>2</b><span>hid a second wrong step behind the first one</span></div>
+    <div class="tile"><b>6</b><span>corrections proven by a full replay from zero</span></div>
+  </div>
+
+  <div class="controls" role="group" aria-label="Filter the results">
+    <button type="button" data-filter="all" aria-pressed="true">All (10)</button>
+    <button type="button" data-filter="fail" aria-pressed="false">Failed (5)</button>
+    <button type="button" data-filter="pass" aria-pressed="false">Passed (5)</button>
+    <input type="search" id="q" placeholder="Search project or language" aria-label="Search project or language">
+  </div>
+
+  <div class="tablewrap">
+    <table id="results">
+      <thead>
+        <tr><th>Project</th><th>Result</th><th>First step that failed</th><th>What happened</th><th>Correction</th></tr>
+      </thead>
+      <tbody>
+        <tr data-result="fail">
+          <td class="project"><a href="https://github.com/google/langextract">google/langextract</a><span class="meta">Python &middot; <a href="https://github.com/sk-20231/setupcheck/blob/main/cases/langextract.yml">plan</a></span></td>
+          <td data-label="Result"><span class="badge fail">&#10007; Failed</span></td>
+          <td data-label="First step that failed"><code>pip install -e .</code></td>
+          <td data-label="What happened">Ubuntu 24.04 refuses <code>pip</code> outside a virtual environment, and the "From Source" steps create none. Three more wrong steps were hidden behind it: the tests need <code>openai</code> and <code>setuptools</code>, and the documented <code>pylint</code> command checks the tests with the rules for the source code.</td>
+          <td data-label="Correction">Create a virtual environment; install <code>.[openai,test]</code>; install <code>setuptools&gt;=77.0</code>; use the two <code>pylint</code> commands of <code>tox.ini</code>.
+            <span class="status proven">&#10003; 4 corrections proven by a full replay (1,130 tests pass)</span>
+            <span class="status">Reported: <a href="https://github.com/google/langextract/issues/711">issue #711</a></span></td>
+        </tr>
+        <tr data-result="fail">
+          <td class="project"><a href="https://github.com/CopilotKit/CopilotKit">CopilotKit/CopilotKit</a><span class="meta">TypeScript &middot; <a href="https://github.com/sk-20231/setupcheck/blob/main/cases/copilotkit.yml">plan</a></span></td>
+          <td data-label="Result"><span class="badge fail">&#10007; Failed</span></td>
+          <td data-label="First step that failed"><code>pnpm install</code></td>
+          <td data-label="What happened">The text asks for "Node.js 20.x or later". With the current LTS version (Node 26) the dependency <code>better-sqlite3</code> does not compile. Behind it, a documented <code>cd CopilotKit</code> fails, because the reader is already in the project folder.</td>
+          <td data-label="Correction">Name the tested version (the repository's own <code>.nvmrc</code> says 22); remove the second <code>cd CopilotKit</code>.
+            <span class="status proven">&#10003; 2 corrections proven by a full replay</span></td>
+        </tr>
+        <tr data-result="fail">
+          <td class="project"><a href="https://github.com/DioxusLabs/dioxus">DioxusLabs/dioxus</a><span class="meta">Rust &middot; <a href="https://github.com/sk-20231/setupcheck/blob/main/cases/dioxus.yml">plan</a></span></td>
+          <td data-label="Result"><span class="badge fail">&#10007; Failed</span></td>
+          <td data-label="First step that failed"><code>cargo check --workspace --examples --tests</code></td>
+          <td data-label="What happened"><code>openssl-sys</code> does not find OpenSSL. The package <code>libssl-dev</code> is not in the documented package list.</td>
+          <td data-label="Correction">Add <code>libssl-dev</code> to the list of Linux packages.
+            <span class="status partial">The step passes with it. No full replay: a later desktop test needs a graphical display.</span></td>
+        </tr>
+        <tr data-result="fail">
+          <td class="project"><a href="https://github.com/microsoft/semantic-kernel">microsoft/semantic-kernel</a><span class="meta">C# &middot; <a href="https://github.com/sk-20231/setupcheck/blob/main/cases/semantic-kernel.yml">plan</a></span></td>
+          <td data-label="Result"><span class="badge fail">&#10007; Failed</span></td>
+          <td data-label="First step that failed"><code>bash build.sh</code></td>
+          <td data-label="What happened">The script is in the folder <code>dotnet</code>, and the text does not say so.</td>
+          <td data-label="Correction">Write <code>cd dotnet</code> before <code>bash build.sh</code>.
+            <span class="status partial">The script is found and the build starts. Not proven: the build did not finish in 40 minutes.</span></td>
+        </tr>
+        <tr data-result="fail">
+          <td class="project"><a href="https://github.com/The-Vibe-Company/quivr">The-Vibe-Company/quivr</a><span class="meta">Go &middot; <a href="https://github.com/sk-20231/setupcheck/blob/main/cases/quivr.yml">plan</a></span></td>
+          <td data-label="Result"><span class="badge fail">&#10007; Failed</span></td>
+          <td data-label="First step that failed"><code>make check</code></td>
+          <td data-label="What happened">The check also needs Node.js and the Python packages <code>pglast</code> and <code>PyYAML</code>, which are not named.</td>
+          <td data-label="Correction">Name the Python packages and Node.js as requirements.
+            <span class="status partial">Both were tested, and <code>make check</code> still fails. No proven correction yet.</span></td>
+        </tr>
+        <tr data-result="pass">
+          <td class="project"><a href="https://github.com/stanfordnlp/dspy">stanfordnlp/dspy</a><span class="meta">Python &middot; <a href="https://github.com/sk-20231/setupcheck/blob/main/cases/dspy.yml">plan</a></span></td>
+          <td data-label="Result"><span class="badge pass">&#10003; Passed</span></td><td></td><td></td><td></td>
+        </tr>
+        <tr data-result="pass">
+          <td class="project"><a href="https://github.com/xyflow/xyflow">xyflow/xyflow</a><span class="meta">TypeScript &middot; <a href="https://github.com/sk-20231/setupcheck/blob/main/cases/xyflow.yml">plan</a></span></td>
+          <td data-label="Result"><span class="badge pass">&#10003; Passed</span></td><td></td><td></td><td></td>
+        </tr>
+        <tr data-result="pass">
+          <td class="project"><a href="https://github.com/tailscale/tailscale">tailscale/tailscale</a><span class="meta">Go &middot; <a href="https://github.com/sk-20231/setupcheck/blob/main/cases/tailscale.yml">plan</a></span></td>
+          <td data-label="Result"><span class="badge pass">&#10003; Passed</span></td><td></td><td></td><td></td>
+        </tr>
+        <tr data-result="pass">
+          <td class="project"><a href="https://github.com/AlexsJones/llmfit">AlexsJones/llmfit</a><span class="meta">Rust &middot; <a href="https://github.com/sk-20231/setupcheck/blob/main/cases/llmfit.yml">plan</a></span></td>
+          <td data-label="Result"><span class="badge pass">&#10003; Passed</span></td><td></td><td></td><td></td>
+        </tr>
+        <tr data-result="pass">
+          <td class="project"><a href="https://github.com/iOfficeAI/OfficeCLI">iOfficeAI/OfficeCLI</a><span class="meta">C# &middot; <a href="https://github.com/sk-20231/setupcheck/blob/main/cases/officecli.yml">plan</a></span></td>
+          <td data-label="Result"><span class="badge pass">&#10003; Passed</span></td><td></td><td></td><td></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="empty" id="empty">No project matches this search.</p>
+  </div>
+  <p class="small">Each result is a fact about one commit, read on 2026-12-01. The "plan" link shows the exact steps and the commit, so every run can be repeated.</p>
+
+  <div class="callout">
+    <strong>This is not a judgement of the projects.</strong> The tools around a document change all the time (a new Ubuntu, a new Node.js), and a team's own computers are already set up. So nobody on the team sees the step break. Several projects may have changed their documents since.
+  </div>
+
+  <h2>How strong is each failure?</h2>
+  <ul>
+    <li><strong>Fails for every newcomer on a current Ubuntu:</strong> langextract, dioxus.</li>
+    <li><strong>Fails because a requirement is not named:</strong> quivr.</li>
+    <li><strong>Fails only with the newest allowed tool version:</strong> CopilotKit ("20.x or later" allows Node 26).</li>
+    <li><strong>Fails only for a reader who follows the text literally:</strong> semantic-kernel. An experienced developer would find the script.</li>
+  </ul>
+
+  <h2>How it was tested</h2>
+  <ul>
+    <li><strong>Which repositories:</strong> five languages (Python, TypeScript, Go, Rust, C#). For each language, the first two repositories in the GitHub list sorted by stars (8,000 to 40,000 stars) that are real software, build on Linux and are not very large.</li>
+    <li><strong>Clean machine:</strong> a plain <code>ubuntu:24.04</code> container with <code>git</code>, <code>curl</code>, <code>sudo</code>, a C compiler and <code>make</code>. Tools that the document names are installed in the standard official way.</li>
+    <li><strong>Exactly as written:</strong> commands are copied without changes, from the README or from the document that the README links to.</li>
+    <li><strong>Proof:</strong> a failure counts only after a person read the log. A correction counts as proven only when the step passes with it and a full replay from zero passes in a new clean container.</li>
+  </ul>
+  <p>The full method is in the <a href="https://github.com/sk-20231/setupcheck/blob/main/docs/study.md">study document</a>.</p>
+
+  <h2>A second, smaller sample</h2>
+  <p>A coding agent then checked five smaller popular repositories (motdotla/dotenv, go-chi/chi, simonw/sqlite-utils, PyCQA/isort, orhun/git-cliff). It wrote each plan from the documents alone. Four of five passed. One had a real defect: the contributor guide of go-chi/chi uses <code>go get -u -d</code> outside a module, which current Go versions refuse. Another contributor had already proposed a fix (<a href="https://github.com/go-chi/chi/pull/1255">go-chi/chi#1255</a>).</p>
+
+  <h2>Limits</h2>
+  <ul>
+    <li>Ten repositories is a small sample. The result is an indication, not a statistic.</li>
+    <li>Very large projects, and projects that need Windows, a graphics card or a database, are not in the sample.</li>
+    <li>The study follows the text literally. An experienced person often corrects a small error without noticing it.</li>
+    <li>dioxus and semantic-kernel are very large builds. Their corrections were tested for the failed step only.</li>
+  </ul>
+
+  <h2>The tool</h2>
+  <p>The runs were made with <a href="https://github.com/sk-20231/setupcheck">setupcheck</a>, a small open source tool (MIT). It runs documented setup steps in a clean container, reports the first step that fails, and proves each correction by a replay from zero. A skill lets a coding agent write the plan from a project's documents.</p>
+
+  <footer>Results of December 2026. Found an error on this page? Please <a href="https://github.com/sk-20231/setupcheck/issues">open an issue</a>.</footer>
+</main>
+<script>
+  (function () {
+    var rows = Array.prototype.slice.call(document.querySelectorAll('#results tbody tr'));
+    var buttons = Array.prototype.slice.call(document.querySelectorAll('.controls button'));
+    var q = document.getElementById('q');
+    var empty = document.getElementById('empty');
+    var filter = 'all';
+    function apply() {
+      var text = q.value.trim().toLowerCase();
+      var shown = 0;
+      rows.forEach(function (r) {
+        var ok = (filter === 'all' || r.getAttribute('data-result') === filter) &&
+                 (text === '' || r.querySelector('.project').textContent.toLowerCase().indexOf(text) !== -1);
+        r.style.display = ok ? '' : 'none';
+        if (ok) { shown++; }
+      });
+      empty.style.display = shown === 0 ? 'block' : 'none';
+    }
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        filter = b.getAttribute('data-filter');
+        buttons.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        apply();
+      });
+    });
+    q.addEventListener('input', apply);
+  })();
+</script>
+</body>
+</html>
