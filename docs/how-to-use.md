@@ -35,7 +35,15 @@ Activate the environment again in each new terminal before you use `setupcheck` 
 
 Install the skill for your agent. The skill is one file, [`skills/setupcheck/SKILL.md`](../skills/setupcheck/SKILL.md). It tells the agent how to read the documents, write the plan, run `setupcheck`, and report only what `setupcheck` proved.
 
-- **Claude Code:** copy the folder `skills/setupcheck` to `~/.claude/skills/setupcheck` (for all your projects) or to `.claude/skills/setupcheck` inside one project. Start a new Claude Code session, so that it finds the skill.
+- **Claude Code, as a plugin (the short way):** run these two commands in a terminal.
+
+  ```
+  claude plugin marketplace add sk-20231/setupcheck
+  claude plugin install setupcheck@setupcheck-marketplace
+  ```
+
+  The first command tells Claude Code where the plugin is. The second one installs it for your user account. Start a new Claude Code session, so that it finds the skill; its name is `setupcheck:setupcheck`. To get a newer version later, run `claude plugin marketplace update setupcheck-marketplace` and then `claude plugin update setupcheck@setupcheck-marketplace`. To remove it, run `claude plugin uninstall setupcheck@setupcheck-marketplace`. The plugin installs the skill only, not the `setupcheck` tool and not Docker.
+- **Claude Code, by hand:** copy the folder `skills/setupcheck` to `~/.claude/skills/setupcheck` (for all your projects) or to `.claude/skills/setupcheck` inside one project. Start a new Claude Code session, so that it finds the skill.
 - **Other agents:** give the agent the text of `SKILL.md` as its instructions for this task (for example as a file it must read first).
 
 ## 3. Your first check

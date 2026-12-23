@@ -1,0 +1,13 @@
+{
+  "name": "setupcheck",
+  "version": "0.1.0",
+  "description": "Test whether the setup instructions of a repository work on a clean machine, and prove each correction with the setupcheck tool.",
+  "author": {
+    "name": "sk-20231",
+    "url": "https://github.com/sk-20231"
+  },
+  "homepage": "https://github.com/sk-20231/setupcheck",
+  "repository": "https://github.com/sk-20231/setupcheck",
+  "license": "MIT",
+  "keywords": ["documentation", "readme", "setup", "docker", "testing"]
+}

@@ -69,7 +69,15 @@ The virtual environment is needed on Ubuntu 24.04 and other systems that refuse 
 
 The plan file is easiest to write with a coding agent. The skill in [`skills/setupcheck/SKILL.md`](skills/setupcheck/SKILL.md) tells the agent how to read the documents, write the plan, run `setupcheck`, find the cause of each failure, and report only what `setupcheck` proved.
 
-- **Claude Code:** copy the folder `skills/setupcheck` to `~/.claude/skills/setupcheck` (for all your projects) or to `.claude/skills/setupcheck` in one project. Then ask: *"Check the setup instructions of https://github.com/owner/repo with setupcheck."*
+- **Claude Code, as a plugin:** run these two commands in a terminal, then start a new Claude Code session.
+
+  ```
+  claude plugin marketplace add sk-20231/setupcheck
+  claude plugin install setupcheck@setupcheck-marketplace
+  ```
+
+  Then ask: *"Check the setup instructions of https://github.com/owner/repo with setupcheck."* You can also start the skill by name: `/setupcheck:setupcheck`. The plugin installs the skill only; the `setupcheck` tool above and Docker are still needed.
+- **Claude Code, by hand:** copy the folder `skills/setupcheck` to `~/.claude/skills/setupcheck` (for all your projects) or to `.claude/skills/setupcheck` in one project.
 - **Other agents:** give the agent the text of `SKILL.md` as instructions, together with the repository address.
 
 The reading is done by your own agent, so it uses your agent's usage. One check used between 80,000 and 125,000 tokens in our tests, and between 2 and 45 minutes of container time.
