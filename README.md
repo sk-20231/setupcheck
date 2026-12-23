@@ -16,6 +16,8 @@ In a [study of ten popular repositories](docs/study.md) (December 2026), a docum
 
 None of these is visible on a computer that is already set up.
 
+The results of all ten repositories are on one page: **[sk-20231.github.io/setupcheck](https://sk-20231.github.io/setupcheck/)**.
+
 ## What a result looks like
 
 A shortened summary of a real run on google/langextract (commit `e086340`, December 2026):
