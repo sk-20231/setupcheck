@@ -142,6 +142,7 @@ A correction either inserts a command before the failing step (`insert_before`),
 - Linux containers only (`ubuntu:24.04` by default). Steps for Windows or macOS are not tested.
 - Steps that need a database, secrets, Docker inside the container, or a graphical display cannot be tested.
 - A variable that one step sets without `export` is not kept for the next step. The working folder and exported variables are kept.
+- **The container is a normal Docker container, not a security sandbox.** It has no access to your files or to the variables of your shell, but it has internet access, and the steps run as `root` inside it. Do not check a repository that you do not trust.
 - **A finding can be wrong.** The tool separates environment problems from documentation problems with fixed rules, and new kinds of false findings are possible. Read the log before you report a finding.
 
 ## Before you report a finding to a project
