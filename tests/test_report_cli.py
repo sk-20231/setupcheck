@@ -53,6 +53,73 @@ def test_json_report_can_be_read_back(plan_of, tmp_path):
     assert [p["fixes_applied"] for p in data["passes"]] == [0, 1]
 
 
+_CHECK_FIX = "apt-get install -y nodejs"
+
+
+def _run_where_the_step_still_fails(plan_of, tmp_path, with_fix=(2, "2 parts failed\n"), fix_result=0):
+    """`make check` fails as written (6 parts) and still fails with the correction."""
+    plan = plan_of(
+        [{"run": "git clone x && cd x"}, {"id": "check", "run": "make check", "source": "README.md > Development"}],
+        fixes=[{"for": "check", "insert_before": _CHECK_FIX, "readme_change": "Name Node.js as a requirement."}],
+    )
+
+    def behaviour(command, number):
+        if command == _CHECK_FIX:
+            return fix_result
+        if command == "make check":
+            return with_fix if _CHECK_FIX in world.passes[number - 1] else (2, "6 parts failed\n")
+        return 0
+
+    world = FakeWorld(behaviour)
+    return run_plan(plan, world.make, tmp_path)
+
+
+def test_a_correction_that_changes_the_failure_is_shown_before_and_after(plan_of, tmp_path):
+    result = _run_where_the_step_still_fails(plan_of, tmp_path)
+    text = report.to_markdown(result)
+
+    assert result.outcome == runner.FAIL, "a different failure is not a proof"
+    assert "| `check` | Name Node.js as a requirement. | no | no |" in text
+    assert "## Corrections that did not make their step pass" in text
+    assert "| | Without it (pass 1) | With it (pass 2) |" in text
+    assert "| Steps that passed | 2 | 3 |" in text
+    assert "| Pass stopped at step | `check` (readme) | `check` (readme) |" in text
+    assert "Last lines of the output without it (pass 1):\n\n```\n6 parts failed\n```" in text
+    assert "Last lines of the output with it (pass 2):\n\n```\n2 parts failed\n```" in text
+
+    comparison = json.loads(json.dumps(report.to_dict(result)))["fixes"][0]["comparison"]
+    assert comparison["same_step"] is True and comparison["same_output"] is False
+    assert (comparison["without"]["pass"], comparison["with"]["pass"]) == (1, 2)
+    assert (comparison["without"]["exit_code"], comparison["with"]["exit_code"]) == (2, 2)
+
+
+def test_a_correction_that_changes_nothing_says_that_the_output_is_identical(plan_of, tmp_path):
+    result = _run_where_the_step_still_fails(plan_of, tmp_path, with_fix=(2, "6 parts failed\n"))
+    text = report.to_markdown(result)
+
+    assert "The last lines of the output are identical in both passes." in text
+    assert "Last lines of the output with it" not in text
+    assert report.to_dict(result)["fixes"][0]["comparison"]["same_output"] is True
+
+
+def test_a_correction_whose_own_command_fails_shows_where_the_pass_stopped(plan_of, tmp_path):
+    result = _run_where_the_step_still_fails(plan_of, tmp_path, fix_result=(100, "E: Unable to locate package nodejs\n"))
+    text = report.to_markdown(result)
+
+    assert "| Pass stopped at step | `check` (readme) | `fix-before-check` (fix) |" in text
+    assert "| Exit code | 2 | 100 |" in text
+    comparison = report.to_dict(result)["fixes"][0]["comparison"]
+    assert comparison["same_step"] is False
+    assert comparison["with"]["cause"] == envcheck.FIX_FAILED
+
+
+def test_a_correction_that_passes_gets_no_comparison(plan_of, tmp_path):
+    result = _run_with_one_fix(plan_of, tmp_path)
+
+    assert "## Corrections that did not make their step pass" not in report.to_markdown(result)
+    assert report.to_dict(result)["fixes"][0]["comparison"] is None
+
+
 @pytest.mark.parametrize(
     "code, output, timed_out, kind, network_ok, expected",
     [

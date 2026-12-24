@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from . import envcheck, runner
-from .runner import PassResult, RunResult, StepResult
+from .runner import FixResult, PassResult, RunResult, StepResult
 
 _HEADLINE = {
     runner.PASS: "All setup steps work as written.",
@@ -45,6 +45,7 @@ def to_dict(result: RunResult) -> dict:
                 "readme_change": item.fix.readme_change,
                 "step_passed": item.step_passed,
                 "replay_passed": item.replay_passed,
+                "comparison": _comparison(result, item),
             }
             for item in result.fixes
         ],
@@ -79,6 +80,7 @@ def to_markdown(result: RunResult) -> str:
             lines.append(
                 f"| `{item.fix.for_step}` | {_cell(item.fix.readme_change)} | {_yes(item.step_passed)} | {_yes(item.replay_passed)} |"
             )
+        lines += _comparison_lines(result)
 
     last = result.last_failure
     if last is not None and last is not first:
@@ -129,6 +131,92 @@ def _failure_lines(step: StepResult) -> list[str]:
     if step.log_tail:
         lines += ["", "Last lines of the output:", "", "```", step.log_tail, "```"]
     return lines
+
+
+def _comparison(result: RunResult, item: FixResult) -> dict | None:
+    """For a correction whose step still does not pass: the facts of the last pass without it
+    and of the first pass with it. Recorded facts only; nothing here says that the correction helps."""
+    if item.step_passed:
+        return None
+    without = next((p for p in reversed(result.passes) if item.fix not in p.fixes), None)
+    with_it = next((p for p in result.passes if item.fix in p.fixes), None)
+    if without is None or with_it is None:
+        return None
+    before, after = without.failure, with_it.failure
+    return {
+        "without": _stop_dict(without),
+        "with": _stop_dict(with_it),
+        "same_step": before is not None and after is not None and before.step_id == after.step_id,
+        "same_output": before is not None and after is not None and before.log_tail == after.log_tail,
+    }
+
+
+def _stop_dict(one_pass: PassResult) -> dict:
+    stop = one_pass.failure
+    return {
+        "pass": one_pass.number,
+        "steps_passed": sum(1 for s in one_pass.steps if s.status == "passed"),
+        "stopped_at": stop.step_id if stop else None,
+        "kind": stop.kind if stop else None,
+        "exit_code": stop.exit_code if stop else None,
+        "seconds": round(stop.seconds, 1) if stop else None,
+        "cause": stop.cause if stop else None,
+        "log_tail": stop.log_tail if stop else "",
+    }
+
+
+def _comparison_lines(result: RunResult) -> list[str]:
+    lines: list[str] = []
+    for item in result.fixes:
+        data = _comparison(result, item)
+        if data is None:
+            continue
+        if not lines:
+            lines += [
+                "",
+                "## Corrections that did not make their step pass",
+                "",
+                "The facts of the last pass without each correction and of the first pass with it. "
+                "A difference is information only: a correction is proven only by a full replay that passes.",
+            ]
+        without, with_it = data["without"], data["with"]
+        lines += [
+            "",
+            f"### Correction for `{item.fix.for_step}`: {_cell(item.fix.readme_change)}",
+            "",
+            f"| | Without it (pass {without['pass']}) | With it (pass {with_it['pass']}) |",
+            "|---|---|---|",
+            f"| Steps that passed | {without['steps_passed']} | {with_it['steps_passed']} |",
+            f"| Pass stopped at step | {_stop_cell(without)} | {_stop_cell(with_it)} |",
+            f"| Exit code | {_value(without['exit_code'])} | {_value(with_it['exit_code'])} |",
+            f"| Time of that step | {_seconds(without['seconds'])} | {_seconds(with_it['seconds'])} |",
+            f"| Cause | {_cause_cell(without)} | {_cause_cell(with_it)} |",
+        ]
+        if not with_it["log_tail"] and not without["log_tail"]:
+            continue
+        if data["same_output"]:
+            lines += ["", "The last lines of the output are identical in both passes."]
+            continue
+        for label, side in (("without", without), ("with", with_it)):
+            if side["log_tail"]:
+                lines += ["", f"Last lines of the output {label} it (pass {side['pass']}):", "", "```", side["log_tail"], "```"]
+    return lines
+
+
+def _stop_cell(side: dict) -> str:
+    return f"`{side['stopped_at']}` ({side['kind']})" if side["stopped_at"] else "no step failed"
+
+
+def _cause_cell(side: dict) -> str:
+    return _cell(_CAUSE.get(side["cause"], side["cause"])) if side["cause"] else "-"
+
+
+def _value(value: object) -> str:
+    return "-" if value is None else str(value)
+
+
+def _seconds(value: float | None) -> str:
+    return "-" if value is None else _duration(value)
 
 
 def _pass_lines(one_pass: PassResult) -> list[str]:
