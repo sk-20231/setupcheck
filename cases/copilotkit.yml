@@ -4,7 +4,7 @@
 # We use the original repository.
 name: copilotkit
 repo: https://github.com/CopilotKit/CopilotKit
-commit: eb00d08da0ea9dc4d0b8b1432b1cfeaaa22af821
+commit: 7809992c8b7f333be6ea85806e44f87721198993
 steps:
   - id: node
     use: node-lts
