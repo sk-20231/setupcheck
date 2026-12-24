@@ -5,6 +5,7 @@ import pytest
 from conftest import FakeWorld
 
 from setupcheck import cli, envcheck, report, runner
+from setupcheck.plan import load_plan
 from setupcheck.runner import run_plan
 from setupcheck.sandbox import CommandResult
 
@@ -152,7 +153,9 @@ def test_a_final_network_error_after_retries_still_counts(network_ok, expected):
 def test_cli_check_shows_the_steps(capsys):
     assert cli.main(["check", str(CASES / "copilotkit.yml")]) == 0
     out = capsys.readouterr().out
-    assert "copilotkit: https://github.com/CopilotKit/CopilotKit at eb00d08da0ea" in out
+    # The commit id is read from the plan file, so that a new commit in the plan does not break this test.
+    commit = load_plan(CASES / "copilotkit.yml").commit
+    assert f"copilotkit: https://github.com/CopilotKit/CopilotKit at {commit[:12]}" in out
     assert "[readme ] install: pnpm install" in out
     assert "correction for 'install' (replace node)" in out
 
