@@ -11,7 +11,11 @@ Your part is reading and thinking. The proof is the part of `setupcheck`. Report
 
 ## Before you start
 
-1. `setupcheck --version` must work. If it does not, ask the user before you install anything. The install command is `pip install git+https://github.com/sk-20231/setupcheck` (or `pip install -e .` in a local copy of the setupcheck repository).
+1. `setupcheck --version` must work and must show `0.1.1` or newer. If the command is missing or older, tell the user what you want to install and where, and ask before you install. Install it into its own virtual environment, never into the system Python:
+   - Linux and macOS: `python3 -m venv ~/.setupcheck-venv`, then `~/.setupcheck-venv/bin/pip install --upgrade --force-reinstall git+https://github.com/sk-20231/setupcheck`. The command is then `~/.setupcheck-venv/bin/setupcheck`.
+   - Windows: `python -m venv "$HOME/.setupcheck-venv"`, then `"$HOME/.setupcheck-venv/Scripts/pip" install --upgrade --force-reinstall git+https://github.com/sk-20231/setupcheck`. The command is then `"$HOME/.setupcheck-venv/Scripts/setupcheck"`. In PowerShell, put the call operator before each quoted path: `& "$HOME/.setupcheck-venv/Scripts/setupcheck" --version`.
+
+   Call the tool by this full path in every later command, because a new terminal does not keep an activated environment. The install needs Python 3.10 or newer and git. If one of them is missing, stop and tell the user. In a local copy of the setupcheck repository, `pip install -e .` in a virtual environment also works.
 2. `docker info` must work. If it does not, stop and ask the user to start Docker.
 3. One run takes between 2 and 45 minutes. Start `setupcheck run` in the background when your tools have a time limit, and wait for it to finish.
 4. Never run the setup commands on the machine of the user. They run only inside the container that `setupcheck` starts.

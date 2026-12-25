@@ -78,7 +78,7 @@ The plan file is easiest to write with a coding agent. The skill in [`skills/set
   claude plugin install setupcheck@setupcheck-marketplace
   ```
 
-  Then ask: *"Check the setup instructions of https://github.com/owner/repo with setupcheck."* You can also start the skill by name: `/setupcheck:setupcheck`. The plugin installs the skill only; the `setupcheck` tool above and Docker are still needed.
+  Then ask: *"Check the setup instructions of https://github.com/owner/repo with setupcheck."* You can also start the skill by name: `/setupcheck:setupcheck`. The plugin installs the skill only; the `setupcheck` tool above and Docker are still needed. When the tool is missing or too old, the agent asks you and then installs it into its own virtual environment.
 - **Claude Code, by hand:** copy the folder `skills/setupcheck` to `~/.claude/skills/setupcheck` (for all your projects) or to `.claude/skills/setupcheck` in one project.
 - **Other agents:** give the agent the text of `SKILL.md` as instructions, together with the repository address.
 

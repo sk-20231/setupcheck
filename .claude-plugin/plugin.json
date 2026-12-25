@@ -1,6 +1,6 @@
 {
   "name": "setupcheck",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Test whether the setup instructions of a repository work on a clean machine, and prove each correction with the setupcheck tool.",
   "author": {
     "name": "sk-20231",
