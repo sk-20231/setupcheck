@@ -120,7 +120,7 @@ Results are in `out/<name>/`: `report.md`, `result.json`, and one log file for e
 - `step_passed`: the step named in `for:` passed in the last pass.
 - `replay_passed`: the whole last pass finished without a failure.
 
-So when the outcome is `fail`, a correction that works can still show `false`. Example: a step has two causes and only the first one is corrected; the step still fails, and `step_passed` is `false`. To see whether a correction helped, compare the log of the failed step in the last pass with the log of the same step in the pass before it (a different error, or fewer errors, means progress). A correction is proven only when the outcome is `pass_with_fixes`.
+So when the outcome is `fail`, a correction that works can still show `false`. Example: a step has two causes and only the first one is corrected; the step still fails, and `step_passed` is `false`. To see whether a correction helped, first read its `comparison` in `result.json`: it has the facts of the last pass without the correction (`without`) and of the first pass with it (`with`): the number of steps that passed, the step where the pass stopped, the exit code and the last lines of the output. `same_step` and `same_output` say whether the two passes stopped at the same step and with the same last lines. The comparison holds only the last 30 lines of each output, so then compare the two whole log files (a different error, or fewer errors, means progress). `comparison` is `null` when the step passed. A correction is proven only when the outcome is `pass_with_fixes`.
 
 ## Step 4: Find the cause and add one correction
 
@@ -188,7 +188,7 @@ Use these parts, in this order:
 
 1. **Result**: the repository, the commit, the outcome, and the first step that fails as written (file, heading, command, the important error line). Name the clean machine: the Docker image (`image` in `result.json`) and the version of each language tool. Take the version from the log of the requirement step (kind `prereq`) in `pass-1/`. If the log does not show the version, write "version not shown".
 2. **Proven corrections**: only when the outcome is `pass_with_fixes`, and only corrections where `result.json` has `"step_passed": true` and `"replay_passed": true`. For each one: the `readme_change` sentence, the command, and whether the step is in the main path or is a contributor check.
-3. **Not proven**: corrections that helped partly, causes that you found but could not test (for example "needs Docker"), and anything you only suspect. Say clearly that these are not proven.
+3. **Not proven**: corrections that helped partly, causes that you found but could not test (for example "needs Docker"), and anything you only suspect. Say clearly that these are not proven. For a correction that helped partly, give the facts from its `comparison` (for example the error before and the error after), and do not describe the change with words that the logs do not support.
 4. **Not tested**: the skipped steps with the reasons, and the paths and commands that you left out of the plan.
 5. The plan file, so that anyone can repeat the run.
 

@@ -70,7 +70,7 @@ What the agent then does:
 
 The tool writes its results to `out/<name>/`:
 
-- `report.md`: the result for a person: the first step that fails, the corrections, and a table of every pass.
+- `report.md`: the result for a person: the first step that fails, the corrections, a comparison for each correction whose step still fails, and a table of every pass.
 - `result.json`: the same facts for programs.
 - `pass-1/`, `pass-2/`, ...: one log file for each step of each pass.
 
@@ -85,6 +85,8 @@ The outcome is one of these:
 | `harness_error` | A preparation step of setupcheck failed. This says nothing about the documents. |
 
 **Proven or not?** Only the corrections in the table "Corrections" of `report.md` with "yes" in both columns are proven. Anything in the agent's report under "Not proven" is a guess with evidence, not a fact.
+
+**A correction with "no".** For a correction whose step still does not pass, the report has the section "Corrections that did not make their step pass". It shows the facts of the last pass without the correction and of the first pass with it: how many steps passed, where the pass stopped, the exit code, and the last lines of the output. A difference shows that the correction changed something. It does not prove the correction; only a full replay that passes does that.
 
 ## 5. What to do with a finding
 
