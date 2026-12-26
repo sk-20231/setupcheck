@@ -24,3 +24,24 @@ jobs:
       - run: pip install -e ".[dev]"
       # GitHub's Ubuntu machines have Docker, so the tests with a real container run too.
       - run: pytest -v
+
+  plugin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The full history, so that the commit before this push is present.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # The version is fixed, so that a new release of Claude Code cannot fail this job without a change here.
+      - run: npm install -g @anthropic-ai/claude-code@2.1.232
+      # The validator needs no login.
+      - run: claude plugin validate --strict .
+      - run: claude plugin validate --strict .claude-plugin/plugin.json
+      - name: A change under skills/ needs a new plugin version
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 .github/scripts/check_plugin_version.py "$BASE" "$GITHUB_SHA"
